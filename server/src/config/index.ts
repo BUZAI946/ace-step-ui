@@ -16,9 +16,9 @@ export const config = {
     path: process.env.DATABASE_PATH || path.join(__dirname, '../../data/acestep.db'),
   },
 
-  // ACE-Step API (local)
+  // ACE-Step Gradio UI (AI model service, port 7860 via start_gradio_ui.bat)
   acestep: {
-    apiUrl: process.env.ACESTEP_API_URL || 'http://localhost:8001',
+    apiUrl: process.env.ACESTEP_API_URL || 'http://localhost:7860',
   },
 
   // Pexels (optional - for video backgrounds)

@@ -30,26 +30,68 @@
 - 多语言界面：简体中文 / English / 日本語 / 한국어
 
 ### 工程
-- 一键启动 / 停止脚本（AI 模型 7860 + 后端 3001 + 前端 3000）
+- 一键启动 / 停止脚本（AI 模型 7860 + 后端 3001 + 前端 3000），路径自动适配
 - Tailwind CSS 本地生成，离线可用（不依赖 CDN）
 - 集成 ffmpeg，MP3 导出
 
-## 🚀 使用指南
+## 🚀 从零部署指南（照做即可用）
 
 ### 环境要求
-- Windows 10/11，NVIDIA 显卡（8GB 显存即可流畅生成）
-- 安装 [ffmpeg](https://ffmpeg.org/) 并加入系统 PATH（MP3 导出需要）
-- Node.js 18+，Python 3.11+
+- Windows 10/11，NVIDIA 显卡（**8GB 显存即可流畅生成**）
+- Node.js 18+、Python 3.11+
+- 磁盘预留约 **15GB**（引擎 + 模型 + 本项目）
 
-### 启动（一键）
-1. 双击桌面 **`ACE启动.bat`**，会依次启动 3 个服务：
-   - **AI 模型**（Gradio，端口 7860）——首次运行需加载/下载模型，等待几分钟
-   - **后端**（端口 3001）
-   - **前端**（端口 3000）
-2. 浏览器自动打开 http://localhost:3000
-3. 首次进入输入名字即可使用（本地保存）
+### 第 0 步：安装 ffmpeg（MP3 导出必需）
+管理员 PowerShell 运行：
+```powershell
+winget install --id Gyan.FFmpeg -e
+```
+完成后**重开**终端，验证：`ffmpeg -version`（能看到版本号即成功）
 
-> 三个命令行窗口都**不要关闭**，最小化即可；停止请用 **`ACE停止.bat`**。
+### 第 1 步：安装 ACE-Step 1.5（AI 引擎）
+```bash
+git clone https://github.com/ACE-Step/ACE-Step-1.5.git
+cd ACE-Step-1.5
+```
+> 建议放在**本项目目录的上一级**（即 `你clone的位置/../ACE-Step-1.5`），这样本项目开箱即用；
+> 若放在别处，后面在 `server\.env` 里设置 `ACESTEP_PATH=引擎绝对路径` 即可。
+
+首次运行 `start_gradio_ui.bat`：会自动创建 Python 环境、下载依赖与模型（0.6B 语言模型等，约几分钟到十几分钟，视网速）。模型下载完成后会提示服务已启动（端口 7860）。
+
+### 第 2 步：获取本项目并安装依赖
+```bash
+git clone https://github.com/BUZAI946/AI-.git ace-step-ui
+cd ace-step-ui
+npm install
+cd server && npm install && cd ..
+```
+
+### 第 3 步：配置环境变量
+```bash
+copy server\.env.example server\.env
+```
+编辑 `server\.env`：
+- 若 ACE-Step 不在项目上一级：设置 `ACESTEP_PATH=C:\你的路径\ACE-Step-1.5`
+- 其余保持默认即可（API 已指向 `http://localhost:7860`）
+
+### 第 4 步：启动
+双击 **`start_bg.bat`**（项目根目录），会依次启动 3 个服务并打开浏览器：
+- AI 模型（Gradio，7860）——首次运行需等待模型加载
+- 后端（3001）
+- 前端（3000）→ 自动打开 http://localhost:3000
+
+> 也可以手动分别启动（三个终端）：
+> 1. `ACE-Step-1.5\start_gradio_ui.bat`
+> 2. `cd server && npx tsx src/index.ts`
+> 3. `npx vite --port 3000`
+
+首次进入页面输入名字即可使用（本地保存）。**停止**用 `stop_bg.bat`。
+
+### 验证是否部署成功
+- 打开 http://localhost:3000，首页应显示「歌曲总数 / 创作趋势」等统计面板
+- 创建一首歌（可先试 30 秒纯音乐）→ 生成成功、能播放，即全部就绪
+
+## 📖 使用说明
 
 ### 生成歌曲
 1. 首页点击「开始创作」
@@ -57,12 +99,17 @@
 3. 选择风格、时长、BPM 等参数（时长上限已按你的显存自动限制）
 4. 点击生成，等待完成；完成后歌词即为实际演唱版本
 
+### 听歌与编辑
+- 点击底部播放器封面 → 沉浸播放页（旋转唱片 / 歌词 / 相似歌曲推荐 / 播放队列）
+- 歌词面板点「编辑歌词」→ 删掉没唱到的行 → 保存（自动同步曲库与播放器）
+
 ### 常见问题
 | 问题 | 解决 |
 |---|---|
-| 生成时崩溃 / 显存不足 | 8GB 显存建议使用 0.6B 轻量 LLM 或 DiT-only 模式；生成时关闭浏览器多余标签和其他程序 |
+| 生成时崩溃 / 显存不足 | 8GB 显存建议使用 0.6B 轻量 LLM 或 DiT-only 模式（改 `start_gradio_ui.bat` 内 `ACESTEP_INIT_LLM` / `LM_MODEL_PATH`）；生成时关闭浏览器多余标签和其他程序 |
 | 唱的歌词与输入对不上 | 人声语言选「自动」（默认，唱原词）；歌词加 `[Verse]`/`[Chorus]` 标签；新生成歌曲已自动用实际演唱歌词覆盖 |
 | MP3 导出失败 | 安装 ffmpeg 并加入 PATH 后重启服务 |
+| 后端提示找不到 ACE-Step | 检查 `server\.env` 的 `ACESTEP_PATH` 是否指向引擎目录 |
 
 ## 🧑‍💻 贡献者
 - **BUZAI946**（fspecii）—— 项目维护者与主要贡献者，完成以下功能与改进：
