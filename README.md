@@ -112,7 +112,7 @@ copy server\.env.example server\.env
 | 后端提示找不到 ACE-Step | 检查 `server\.env` 的 `ACESTEP_PATH` 是否指向引擎目录 |
 
 ## 🧑‍💻 贡献者
-- **BUZAI946**（fspecii）—— 项目维护者与主要贡献者，完成以下功能与改进：
+- **BUZAI946** —— 项目维护者与主要贡献者，完成以下功能与改进：
   - Dashboard 首页与统计面板
   - Now Playing 沉浸式播放页（唱片动画 / 歌词 / 相似推荐 / 播放队列）
   - 歌词自动对齐（getLrc 实际演唱歌词回写）
