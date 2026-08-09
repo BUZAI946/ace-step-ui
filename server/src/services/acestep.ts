@@ -128,9 +128,9 @@ async function prepareAudioFile(audioUrl: string | undefined): Promise<unknown> 
 }
 
 /**
- * Build the 50 positional arguments for the Gradio /generation_wrapper endpoint.
+ * Build the full 78 positional arguments for the Gradio /generation_wrapper endpoint.
  */
-async function buildGradioArgs(params: GenerationParams): Promise<unknown[]> {
+async function buildGradioArgs(params: GenerationParams): Promise<Record<string, unknown>> {
   const caption = params.style || 'pop music';
   const prompt = params.customMode ? caption : (params.songDescription || caption);
   const lyrics = params.instrumental ? '' : (params.lyrics || '');
@@ -150,61 +150,92 @@ async function buildGradioArgs(params: GenerationParams): Promise<unknown[]> {
   // CoT features are gated by enhance OR thinking (either enables LLM enrichment)
   const useCot = isEnhance || isThinking;
 
-  return [
-    prompt,                                                       //  0: Music Caption
-    lyrics,                                                       //  1: Lyrics
-    params.bpm && params.bpm > 0 ? params.bpm : 0,               //  2: BPM (0 = auto)
-    params.keyScale || '',                                        //  3: KeyScale
-    params.timeSignature || '',                                   //  4: Time Signature
-    params.vocalLanguage || 'en',                                 //  5: Vocal Language
-    params.inferenceSteps ?? 8,                                   //  6: DiT Inference Steps
-    params.guidanceScale ?? 7.0,                                  //  7: DiT Guidance Scale
-    params.randomSeed !== false,                                  //  8: Random Seed
-    String(params.seed ?? -1),                                    //  9: Seed
-    referenceAudio,                                               // 10: Reference Audio (filepath | null)
-    params.duration && params.duration > 0 ? params.duration : -1, // 11: Audio Duration (-1 = auto)
-    Math.min(Math.max(params.batchSize ?? 1, 1), 16),            // 12: Batch Size (clamped 1-16)
-    sourceAudio,                                                  // 13: Source Audio (filepath | null)
-    params.audioCodes || '',                                      // 14: LM Codes Hints
-    params.repaintingStart ?? 0.0,                                // 15: Repainting Start
-    params.repaintingEnd ?? -1,                                   // 16: Repainting End
-    params.instruction || 'Fill the audio semantic mask with the style described in the text prompt.', // 17: Instruction
-    params.audioCoverStrength ?? 1.0,                             // 18: Audio Cover Strength
-    0.0,                                                          // 19: Cover Noise Strength (ACE-Step v1.5 new param, default 0.0)
-    (params.taskType === 'audio2audio' ? 'cover' : params.taskType) || 'text2music', // 20: Task Type
-    params.useAdg ?? false,                                       // 21: Use ADG
-    params.cfgIntervalStart ?? 0.0,                               // 22: CFG Interval Start
-    params.cfgIntervalEnd ?? 1.0,                                 // 23: CFG Interval End
-    params.shift ?? 3.0,                                          // 24: Shift
-    params.inferMethod || 'ode',                                  // 25: Inference Method
-    params.customTimesteps || '',                                 // 26: Custom Timesteps
-    params.audioFormat || 'mp3',                                  // 27: Audio Format
-    params.lmTemperature ?? 0.85,                                 // 28: LM Temperature
-    isThinking,                                                   // 29: Think
-    params.lmCfgScale ?? 2.0,                                    // 30: LM CFG Scale
-    params.lmTopK ?? 0,                                           // 31: LM Top-K
-    params.lmTopP ?? 0.9,                                         // 32: LM Top-P
-    params.lmNegativePrompt || 'NO USER INPUT',                   // 33: LM Negative Prompt
-    useCot ? (params.useCotMetas ?? true) : false,                // 34: CoT Metas
-    useCot ? (params.useCotCaption ?? true) : false,              // 35: CaptionRewrite
-    useCot ? (params.useCotLanguage ?? true) : false,             // 36: CoT Language
-    params.isFormatCaption ?? false,                              // 37: Is Format Caption State
-    params.constrainedDecodingDebug ?? false,                     // 38: Constrained Decoding Debug
-    params.allowLmBatch ?? true,                                  // 39: ParallelThinking
-    params.getScores ?? false,                                    // 40: Auto Score
-    params.getLrc ?? false,                                       // 41: Auto LRC (timestamped lyrics)
-    params.scoreScale ?? 0.5,                                     // 42: Quality Score Sensitivity (0.01-1.0)
-    params.lmBatchChunkSize ?? 8,                                 // 43: LM Batch Chunk Size
-    params.trackName || null,                                     // 44: Track Name
-    params.completeTrackClasses || [],                            // 45: Track Names
-    true,                                                         // 46: Enable Normalization (ACE-Step v1.5, default true)
-    -1.0,                                                         // 47: Normalization DB (ACE-Step v1.5, default -1.0)
-    0.0,                                                          // 48: Latent Shift (ACE-Step v1.5, default 0.0)
-    1.0,                                                          // 49: Latent Rescale (ACE-Step v1.5, default 1.0)
-    params.autogen ?? false,                                      // 50: AutoGen
-    // Note: current_batch_index, total_batches, batch_queue, generation_params_state
-    // are hidden Gradio state variables and must NOT be passed via client.predict()
+  // 完整 78 位置参数，顺序与 ACE-Step Gradio /generation_wrapper 输入槽严格一致。
+  // 索引 52 = auto_lrc（时间轴歌词，默认开启）；索引 74-77 为隐藏 state。
+  const vals = [
+    prompt,                                                       //  0: captions
+    lyrics,                                                       //  1: lyrics
+    params.bpm && params.bpm > 0 ? params.bpm : 0,               //  2: bpm
+    params.keyScale || '',                                        //  3: key_scale
+    params.timeSignature || '',                                   //  4: time_signature
+    params.vocalLanguage || 'en',                                 //  5: vocal_language
+    params.inferenceSteps ?? 8,                                   //  6: inference_steps
+    params.guidanceScale ?? 7.0,                                  //  7: guidance_scale
+    params.randomSeed !== false,                                  //  8: random_seed_checkbox
+    String(params.seed ?? -1),                                    //  9: seed
+    referenceAudio,                                               // 10: reference_audio
+    params.duration && params.duration > 0 ? params.duration : -1, // 11: audio_duration
+    Math.min(Math.max(params.batchSize ?? 1, 1), 16),            // 12: batch_size_input
+    sourceAudio,                                                  // 13: src_audio
+    params.audioCodes || '',                                      // 14: text2music_audio_code_string
+    params.repaintingStart ?? 0.0,                                // 15: repainting_start
+    params.repaintingEnd ?? -1,                                   // 16: repainting_end
+    params.instruction || 'Fill the audio semantic mask with the style described in the text prompt.', // 17: instruction_display_gen
+    params.audioCoverStrength ?? 1.0,                             // 18: audio_cover_strength
+    0.0,                                                          // 19: cover_noise_strength
+    (params.taskType === 'audio2audio' ? 'cover' : params.taskType) || 'text2music', // 20: task_type
+    false,                                                        // 21: no_fsq
+    params.useAdg ?? false,                                       // 22: use_adg
+    params.cfgIntervalStart ?? 0.0,                               // 23: cfg_interval_start
+    params.cfgIntervalEnd ?? 1.0,                                 // 24: cfg_interval_end
+    params.shift ?? 3.0,                                          // 25: shift
+    params.inferMethod || 'ode',                                  // 26: infer_method
+    'euler',                                                      // 27: sampler_mode
+    0.0,                                                          // 28: velocity_norm_threshold
+    0.0,                                                          // 29: velocity_ema_factor
+    false,                                                        // 30: dcw_enabled
+    'double',                                                     // 31: dcw_mode
+    0.05,                                                         // 32: dcw_scaler
+    0.02,                                                         // 33: dcw_high_scaler
+    'haar',                                                       // 34: dcw_wavelet
+    params.customTimesteps || '',                                 // 35: custom_timesteps
+    params.audioFormat || 'mp3',                                  // 36: audio_format
+    '128k',                                                       // 37: mp3_bitrate
+    48000,                                                        // 38: mp3_sample_rate
+    params.lmTemperature ?? 0.85,                                 // 39: lm_temperature
+    isThinking,                                                   // 40: think_checkbox
+    params.lmCfgScale ?? 2.0,                                    // 41: lm_cfg_scale
+    params.lmTopK ?? 0,                                           // 42: lm_top_k
+    params.lmTopP ?? 0.9,                                         // 43: lm_top_p
+    params.lmNegativePrompt || 'NO USER INPUT',                   // 44: lm_negative_prompt
+    useCot ? (params.useCotMetas ?? true) : false,                // 45: use_cot_metas
+    useCot ? (params.useCotCaption ?? true) : false,              // 46: use_cot_caption
+    useCot ? (params.useCotLanguage ?? true) : false,             // 47: use_cot_language
+    params.isFormatCaption ?? false,                              // 48: is_format_caption
+    params.constrainedDecodingDebug ?? false,                     // 49: constrained_decoding_debug
+    params.allowLmBatch ?? true,                                  // 50: allow_lm_batch
+    params.getScores ?? false,                                    // 51: auto_score
+    params.getLrc ?? true,                                        // 52: auto_lrc（时间轴歌词，默认开）
+    params.scoreScale ?? 0.5,                                     // 53: score_scale
+    params.lmBatchChunkSize ?? 8,                                 // 54: lm_batch_chunk_size
+    params.trackName || null,                                     // 55: track_name
+    params.completeTrackClasses || [],                            // 56: complete_track_classes
+    true,                                                         // 57: enable_normalization
+    -1.0,                                                         // 58: normalization_db
+    0.0,                                                          // 59: fade_in_duration
+    0.0,                                                          // 60: fade_out_duration
+    0.0,                                                          // 61: latent_shift
+    1.0,                                                          // 62: latent_rescale
+    'balanced',                                                   // 63: repaint_mode
+    0.5,                                                          // 64: repaint_strength
+    0.0,                                                          // 65: retake_variance
+    '',                                                           // 66: retake_seed
+    false,                                                        // 67: flow_edit_morph
+    '',                                                           // 68: flow_edit_source_caption
+    '',                                                           // 69: flow_edit_source_lyrics
+    0.0,                                                          // 70: flow_edit_n_min
+    1.0,                                                          // 71: flow_edit_n_max
+    1,                                                            // 72: flow_edit_n_avg
+    params.autogen ?? false,                                      // 73: autogen_checkbox
+    null,                                                         // 74-77: 隐藏 Gradio state
+    null,
+    null,
+    null,
   ];
+  // Gradio 5 / @gradio/client 2.x 需要 param_N 命名参数；隐藏 state（20、48、74-77）跳过。
+  const named: Record<string, unknown> = {};
+  vals.forEach((v, i) => { if (i !== 20 && i !== 48 && i < 74) named[`param_${i}`] = v; });
+  return named;
 }
 
 /**
@@ -330,6 +361,7 @@ interface GenerationResult {
   bpm?: number;
   keyScale?: string;
   timeSignature?: string;
+  lrc?: string;
   status: string;
 }
 
@@ -491,20 +523,29 @@ async function processGeneration(
     return;
   }
 
-  // Try Gradio first
-  const gradioUp = await isGradioAvailable();
-  if (gradioUp) {
-    try {
-      await processGenerationViaGradio(jobId, params, job);
-      return;
-    } catch (error) {
-      console.error(`Job ${jobId}: Gradio generation failed, trying Python spawn fallback`, error);
-      // Fall through to Python spawn
-    }
+  // Try Gradio first (has LRC/timestamped-lyrics support), fall back to Python spawn
+  // Gradio 路径能拿到 auto_lrc 输出（实际演唱歌词）；失败时退回 Python 直接生成。
+  let gradioError: unknown = null;
+  try {
+    await processGenerationViaGradio(jobId, params, job);
+    return;
+  } catch (error) {
+    gradioError = error;
+    console.warn(`Job ${jobId}: Gradio generation failed, falling back to Python spawn:`, error instanceof Error ? error.message : error);
   }
 
-  // Fallback: Python spawn
+  if ((job.status as string) === 'failed') {
+    // Gradio 已经把 job 标记为 failed，尝试 Python 前重置
+    job.status = 'running';
+    job.error = undefined;
+  }
+
   await processGenerationViaPython(jobId, params, job);
+
+  // Python 也失败时，报 Gradio 的原始错误（更有信息量）
+  if ((job.status as string) === 'failed' && gradioError) {
+    job.error = `Gradio: ${gradioError instanceof Error ? gradioError.message : String(gradioError)}; Python: ${job.error || 'unknown'}`;
+  }
 }
 
 async function processGenerationViaGradio(
@@ -549,6 +590,55 @@ async function processGenerationViaGradio(
   const allFiles = data[8]; // list of file objects
   const genDetails = data[9] as string | undefined;
   const genStatus = data[10] as string | undefined;
+
+  // --- LRC (timestamped lyrics) extraction ---
+  // ACE-Step 在 lrc_display_1..8 输出槽返回 LRC 文本（含 [mm:ss] 时间戳行的字符串）。
+  // 优先检查这些槽，再兜底全槽扫描；用它得到"实际演唱的歌词"。
+  let lrcText: string | undefined;
+  const dataArr = data as unknown[];
+  // Gradio 5 的 lrc_display 输出是 { value: "[00:00.00]歌词" } 对象或纯字符串
+  const extractLrc = (d: unknown): string | undefined => {
+    if (!d) return undefined;
+    let text: string | undefined;
+    if (typeof d === 'string') text = d;
+    else if (typeof d === 'object') {
+      const v = (d as any).value;
+      if (typeof v === 'string') text = v;
+    }
+    if (text && text.includes('[') && /\[\d{1,2}:\d{2}([.:]\d{1,3})?\]/.test(text)) return text;
+    return undefined;
+  };
+
+  for (let i = 36; i < 44 && i < dataArr.length; i++) {
+    lrcText = extractLrc(dataArr[i]);
+    if (lrcText) break;
+  }
+  if (!lrcText) {
+    for (const d of dataArr) {
+      lrcText = extractLrc(d);
+      if (lrcText) break;
+    }
+  }
+
+  // 兜底：找 .lrc 文件对象并下载
+  if (!lrcText) {
+    const lrcFile = dataArr.find((d) => {
+      if (!d || typeof d !== 'object') return false;
+      const name = String((d as any).orig_name || (d as any).path || (d as any).name || '');
+      return name.toLowerCase().endsWith('.lrc');
+    });
+    if (lrcFile) {
+      const url = (lrcFile as any).url || (lrcFile as any).path;
+      if (url) {
+        try {
+          const resp = await fetch(url);
+          lrcText = await resp.text();
+        } catch (e) {
+          console.warn(`Job ${jobId}: Failed to fetch LRC file`, e);
+        }
+      }
+    }
+  }
 
   // Collect audio file objects — prefer the "All Generated Files" list
   let audioFileObjects: Array<{ url?: string; path?: string; orig_name?: string }> = [];
@@ -607,6 +697,7 @@ async function processGenerationViaGradio(
     bpm: metas.bpm || params.bpm,
     keyScale: metas.keyScale || params.keyScale,
     timeSignature: metas.timeSignature || params.timeSignature,
+    lrc: lrcText,
     status: 'succeeded',
   };
   job.rawResponse = { genDetails, genStatus };
@@ -652,9 +743,31 @@ async function processGenerationViaPython(
 ): Promise<void> {
   const caption = params.style || 'pop music';
   const prompt = params.customMode ? caption : (params.songDescription || caption);
-  const lyrics = params.instrumental ? '' : (params.lyrics || '');
+  let lyrics = params.instrumental ? '' : (params.lyrics || '');
+  const vocalLang = params.vocalLanguage;
 
-  console.log(`Job ${jobId}: Using Python spawn (Gradio not available)`, {
+  // Translate lyrics if target language differs (uses free web API, zero VRAM)
+  // NOTE: Google Translate may be unreachable in some regions; falls back silently
+  if (lyrics && vocalLang && vocalLang !== 'auto') {
+    try {
+      const resp = await fetch(
+        `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${vocalLang}&dt=t&q=${encodeURIComponent(lyrics.slice(0, 2000))}`,
+        { signal: AbortSignal.timeout(3000) }
+      );
+      if (resp.ok) {
+        const data = await resp.json() as any;
+        const translated = data?.[0]?.map((s: any) => s[0]).join('') || '';
+        if (translated.length > 10) {
+          lyrics = translated;
+          console.log(`[Translate] Done: ${lyrics.slice(0, 40)}...`);
+        }
+      }
+    } catch (e: any) {
+      console.log(`[Translate] Skipped: ${e?.message || 'unreachable'}`);
+    }
+  }
+
+  console.log(`Job ${jobId}: Using Python spawn`, {
     prompt: prompt.slice(0, 50),
     lyricsPreview: lyrics.slice(0, 50),
     duration: params.duration,
@@ -665,17 +778,24 @@ async function processGenerationViaPython(
     const jobOutputDir = path.join(ACESTEP_DIR, 'output', jobId);
     await mkdir(jobOutputDir, { recursive: true });
 
-    const durationToSend = params.duration && params.duration > 0 ? params.duration : 60;
+    // Safety caps — longer songs use more VRAM. 420s is max, may crash on complex prompts
+    const safeDuration = Math.min(params.duration && params.duration > 0 ? params.duration : 60, 420);
+    const safeBatchSize = Math.min(params.batchSize ?? 1, 1);
+    const safeInferSteps = Math.min(params.inferenceSteps ?? 8, 8);
+
     const args = [
       '--prompt', prompt,
-      '--duration', String(durationToSend),
-      '--batch-size', String(params.batchSize ?? 1),
-      '--infer-steps', String(params.inferenceSteps ?? 8),
-      '--guidance-scale', String(params.guidanceScale ?? 10.0),
-      '--audio-format', params.audioFormat ?? 'mp3',
+      '--duration', String(safeDuration),
+      '--batch-size', String(safeBatchSize),
+      '--infer-steps', String(safeInferSteps),
+      '--guidance-scale', String(params.guidanceScale ?? 7.0),
+      '--audio-format', 'wav',
       '--output-dir', jobOutputDir,
       '--json',
     ];
+
+    // Disable thinking for complex requests on 8GB
+    const safeThinking = false;
 
     if (lyrics) args.push('--lyrics', lyrics);
     if (params.instrumental) args.push('--instrumental');

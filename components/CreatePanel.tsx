@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Sparkles, ChevronDown, Settings2, Trash2, Music2, Sliders, Dices, Hash, RefreshCw, Plus, Upload, Play, Pause, Loader2 } from 'lucide-react';
+import { Sparkles, ChevronDown, Settings2, Trash2, Music2, Sliders, Dices, Hash, RefreshCw, Plus, Upload, Play, Pause, Loader2, Info } from 'lucide-react';
 import { GenerationParams, Song } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
@@ -56,6 +56,7 @@ const TRACK_NAMES = [
 ];
 
 const VOCAL_LANGUAGE_KEYS = [
+  { value: 'auto', key: 'vocalAuto' as const },
   { value: 'unknown', key: 'autoInstrumental' as const },
   { value: 'ar', key: 'vocalArabic' as const },
   { value: 'az', key: 'vocalAzerbaijani' as const },
@@ -145,7 +146,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
 
   // Common
   const [instrumental, setInstrumental] = useState(false);
-  const [vocalLanguage, setVocalLanguage] = useState('en');
+  const [vocalLanguage, setVocalLanguage] = useState('auto');
   const [vocalGender, setVocalGender] = useState<'male' | 'female' | ''>('');
 
   // Music Parameters
@@ -208,7 +209,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
   const [constrainedDecodingDebug, setConstrainedDecodingDebug] = useState(false);
   const [allowLmBatch, setAllowLmBatch] = useState(true);
   const [getScores, setGetScores] = useState(false);
-  const [getLrc, setGetLrc] = useState(false);
+  const [getLrc, setGetLrc] = useState(true);
   const [scoreScale, setScoreScale] = useState(0.5);
   const [lmBatchChunkSize, setLmBatchChunkSize] = useState(8);
   const [trackName, setTrackName] = useState('');
@@ -372,11 +373,11 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
   // LoRA API handlers
   const handleLoraToggle = async () => {
     if (!token) {
-      setLoraError('Please sign in to use LoRA');
+      setLoraError(t('pleaseSignInLora'));
       return;
     }
     if (!loraPath.trim()) {
-      setLoraError('Please enter a LoRA path');
+      setLoraError(t('pleaseEnterLoraPath'));
       return;
     }
 
@@ -392,7 +393,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
         console.log('LoRA loaded:', result?.message);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'LoRA operation failed';
+      const message = err instanceof Error ? err.message : t('loraOperationFailed');
       setLoraError(message);
       console.error('LoRA error:', err);
     } finally {
@@ -411,7 +412,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
       setLoraLoaded(false);
       console.log('LoRA unloaded:', result?.message);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to unload LoRA';
+      const message = err instanceof Error ? err.message : t('failedToUnloadLora');
       setLoraError(message);
       console.error('Unload error:', err);
     } finally {
@@ -684,6 +685,19 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
     }
     e.target.value = '';
   };
+
+  // 插入歌词段落标签（[Verse]/[Chorus] 等）
+  const insertLyricsTag = (tag: string) => {
+    setLyrics((prev) => {
+      const base = prev.trim();
+      return base ? `${base}\n${tag}\n` : `${tag}\n`;
+    });
+    setLyricsHeight((h) => Math.max(h, 140));
+  };
+
+  // 当前人声语言的中文/本地化名称
+  const langKey = VOCAL_LANGUAGE_KEYS.find((k) => k.value === vocalLanguage)?.key;
+  const langLabel = langKey ? t(langKey as any) : vocalLanguage;
 
   // Format handler - uses LLM to enhance style/lyrics and auto-fill parameters
   const handleFormat = async (target: 'style' | 'lyrics') => {
@@ -968,7 +982,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
   const handleGenerate = () => {
     const styleWithGender = (() => {
       if (!vocalGender) return style;
-      const genderHint = vocalGender === 'male' ? 'Male vocals' : 'Female vocals';
+      const genderHint = vocalGender === 'male' ? t('maleVocals') : t('femaleVocals');
       const trimmed = style.trim();
       return trimmed ? `${trimmed}\n${genderHint}` : genderHint;
     })();
@@ -1124,7 +1138,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">ACE-Step v1.5</span>
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{t('aceStepVersion')}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -1227,7 +1241,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                       console.error('Failed to load random description:', err);
                     }
                   }}
-                  title="Load random description"
+                  title={t('loadRandomDescTooltip')}
                   className="p-1 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-white/10 transition-colors"
                 >
                   <Dices size={14} />
@@ -1308,8 +1322,8 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                 max={300}
                 step={5}
                 onChange={setBpm}
-                formatDisplay={(val) => val === 0 ? 'Auto' : val.toString()}
-                autoLabel="Auto"
+                formatDisplay={(val) => val === 0 ? t('auto') : val.toString()}
+                autoLabel={t('auto')}
               />
 
               {/* Key & Time Signature */}
@@ -1321,7 +1335,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                     onChange={setKeyScale}
                     className="w-full bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-white/10 rounded-xl px-2 py-1.5 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-pink-500 dark:focus:border-pink-500 transition-colors cursor-pointer [&>option]:bg-white [&>option]:dark:bg-zinc-800 [&>option]:text-zinc-900 [&>option]:dark:text-white"
                   >
-                    <option value="">Auto</option>
+                    <option value="">{t('auto')}</option>
                     {KEY_SIGNATURES.filter(k => k).map(key => (
                       <option key={key} value={key}>{key}</option>
                     ))}
@@ -1334,7 +1348,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                     onChange={setTimeSignature}
                     className="w-full bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-white/10 rounded-xl px-2 py-1.5 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-pink-500 dark:focus:border-pink-500 transition-colors cursor-pointer [&>option]:bg-white [&>option]:dark:bg-zinc-800 [&>option]:text-zinc-900 [&>option]:dark:text-white"
                   >
-                    <option value="">Auto</option>
+                    <option value="">{t('auto')}</option>
                     {TIME_SIGNATURES.filter(t => t).map(time => (
                       <option key={time} value={time}>{time}</option>
                     ))}
@@ -1568,7 +1582,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                   </button>
                   <button
                     className={`p-1.5 hover:bg-zinc-200 dark:hover:bg-white/10 rounded transition-colors ${isFormattingLyrics ? 'text-pink-500' : 'text-zinc-500 hover:text-black dark:hover:text-white'}`}
-                    title="AI Format - Enhance style & auto-fill parameters"
+                    title={t('aiFormatTooltip')}
                     onClick={() => handleFormat('lyrics')}
                     disabled={isFormattingLyrics || !style.trim()}
                   >
@@ -1582,14 +1596,49 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                   </button>
                 </div>
               </div>
+              {/* 段落标签快捷插入：帮助模型按结构演唱 */}
+              {!instrumental && (
+                <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2 pb-1">
+                  {['[Verse]', '[Chorus]', '[Bridge]', '[Outro]'].map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => insertLyricsTag(tag)}
+                      className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-white/5 hover:bg-pink-500/10 hover:text-pink-500 text-zinc-500 dark:text-zinc-400 font-mono transition-colors tap-highlight-none"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                  <span className="text-[10px] text-zinc-400 dark:text-zinc-600 ml-1 hidden sm:inline">{t('lyricsStructureHint')}</span>
+                </div>
+              )}
               <textarea
                 disabled={instrumental}
                 value={lyrics}
                 onChange={(e) => setLyrics(e.target.value)}
-                placeholder={instrumental ? t('instrumental') + ' mode' : t('lyricsPlaceholder')}
+                placeholder={instrumental ? t('instrumental') + t('suffixMode') : t('lyricsPlaceholder')}
                 className={`w-full bg-transparent p-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none resize-none font-mono leading-relaxed ${instrumental ? 'opacity-30 cursor-not-allowed' : ''}`}
                 style={{ height: `${lyricsHeight}px` }}
               />
+              {/* 翻译预警：歌词会被翻译成目标语言演唱 */}
+              {!instrumental && lyrics.trim() && vocalLanguage !== 'auto' && (
+                <div className="px-3 pb-1.5 flex items-start gap-1.5 text-[11px] text-amber-500/90">
+                  <Info size={12} className="mt-0.5 flex-shrink-0" />
+                  <span>{t('lyricsWillTranslate').replace('{lang}', langLabel)}</span>
+                </div>
+              )}
+              {/* 时长匹配预警：歌词太长可能唱不完导致跳段 */}
+              {!instrumental && lyrics.trim() && duration > 0 && (() => {
+                const lines = lyrics.split('\n').filter((l) => l.trim() && !/^\[.*\]$/.test(l.trim()));
+                const est = Math.max(20, Math.round(lines.length * 3.2) + Math.floor(lines.length / 4) * 3);
+                if (est <= duration) return null;
+                return (
+                  <div className="px-3 pb-1.5 flex items-start gap-1.5 text-[11px] text-amber-500/90">
+                    <Info size={12} className="mt-0.5 flex-shrink-0" />
+                    <span>{t('lyricsLengthWarning').replace('{need}', String(est)).replace('{have}', String(duration))}</span>
+                  </div>
+                );
+              })()}
               {/* Resize Handle */}
               <div
                 onMouseDown={startResizing}
@@ -1611,7 +1660,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                       title={t('enhanceTooltip')}
                     >
                       <Sparkles size={9} />
-                      <span>{enhance ? 'ON' : 'OFF'}</span>
+                      <span>{enhance ? t('onStatus') : t('offStatus')}</span>
                     </button>
                   </div>
                   <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">{t('genreMoodInstruments')}</p>
@@ -1632,7 +1681,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                   </button>
                   <button
                     className={`p-1.5 hover:bg-zinc-200 dark:hover:bg-white/10 rounded transition-colors ${isFormattingStyle ? 'text-pink-500' : 'text-zinc-500 hover:text-black dark:hover:text-white'}`}
-                    title="AI Format - Enhance style & auto-fill parameters"
+                    title={t('aiFormatTooltip')}
                     onClick={() => handleFormat('style')}
                     disabled={isFormattingStyle || !style.trim()}
                   >
@@ -1747,7 +1796,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             >
               <div className="flex items-center gap-2">
                 <Sliders size={16} className="text-zinc-500" />
-                <span>LoRA</span>
+                <span>{t('sectionLoRA')}</span>
               </div>
               <ChevronDown size={16} className={`text-zinc-500 transition-transform ${showLoraPanel ? 'rotate-180' : ''}`} />
             </button>
@@ -1852,26 +1901,26 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
           {/* Key & Time Signature */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Key</label>
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{t('key')}</label>
               <select
                 value={keyScale}
                 onChange={(e) => setKeyScale(e.target.value)}
                 className="w-full bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-white/10 rounded-xl px-2 py-1.5 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-pink-500 dark:focus:border-pink-500 transition-colors cursor-pointer [&>option]:bg-white [&>option]:dark:bg-zinc-800 [&>option]:text-zinc-900 [&>option]:dark:text-white"
               >
-                <option value="">Auto</option>
+                <option value="">{t('auto')}</option>
                 {KEY_SIGNATURES.filter(k => k).map(key => (
                   <option key={key} value={key}>{key}</option>
                 ))}
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Time</label>
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{t('time')}</label>
               <select
                 value={timeSignature}
                 onChange={(e) => setTimeSignature(e.target.value)}
                 className="w-full bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-white/10 rounded-xl px-2 py-1.5 text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-pink-500 dark:focus:border-pink-500 transition-colors cursor-pointer [&>option]:bg-white [&>option]:dark:bg-zinc-800 [&>option]:text-zinc-900 [&>option]:dark:text-white"
               >
-                <option value="">Auto</option>
+                <option value="">{t('auto')}</option>
                 {TIME_SIGNATURES.filter(t => t).map(time => (
                   <option key={time} value={time}>{time}</option>
                 ))}
@@ -1911,12 +1960,12 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
               label={t('duration')}
               value={duration}
               min={-1}
-              max={600}
+              max={activeMaxDuration}
               step={5}
               onChange={setDuration}
               formatDisplay={(val) => val === -1 ? t('auto') : `${val}${t('seconds')}`}
               autoLabel={t('auto')}
-              helpText={`${t('auto')} - 10 ${t('min')}`}
+              helpText={`${t('auto')} - ${activeMaxDuration}${t('seconds')}`}
             />
 
             {/* Batch Size */}
@@ -1928,7 +1977,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
               step={1}
               onChange={setBatchSize}
               helpText={t('numberOfVariations')}
-              title="Creates multiple variations in a single run. More variations = longer total time."
+              title={t('multiVariationsTooltip')}
             />
 
             {/* Bulk Generate */}
@@ -1966,7 +2015,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
               step={1}
               onChange={setInferenceSteps}
               helpText={t('moreStepsBetterQuality')}
-              title="More steps usually improves quality but slows generation."
+              title={t('moreStepsTooltip')}
             />
 
             {/* Guidance Scale */}
@@ -1979,7 +2028,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
               onChange={setGuidanceScale}
               formatDisplay={(val) => val.toFixed(1)}
               helpText={t('howCloselyFollowPrompt')}
-              title="How strongly the model follows the prompt. Higher = stricter, lower = freer."
+              title={t('guidanceTooltip')}
             />
 
             {/* Audio Format & Inference Method */}
@@ -1996,7 +2045,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Deterministic is more repeatable; stochastic adds randomness.">{t('inferMethod')}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('inferMethodTooltip')}>{t('inferMethod')}</label>
                 <select
                   value={inferMethod}
                   onChange={(e) => setInferMethod(e.target.value as 'ode' | 'sde')}
@@ -2042,7 +2091,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Dices size={14} className="text-zinc-500" />
-                  <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Fixing the seed makes results repeatable. Random is recommended for variety.">{t('seed')}</span>
+                  <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('seedTooltip')}>{t('seed')}</span>
                 </div>
                 <button
                   onClick={() => setRandomSeed(!randomSeed)}
@@ -2067,7 +2116,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
 
             {/* Thinking Toggle */}
             <div className="flex items-center justify-between py-2 border-t border-zinc-100 dark:border-white/5">
-              <span className={`text-xs font-medium ${loraLoaded ? 'text-zinc-400 dark:text-zinc-600' : 'text-zinc-600 dark:text-zinc-400'}`} title="Lets the lyric model reason about structure and metadata. Slightly slower.">{t('thinkingCot')}</span>
+              <span className={`text-xs font-medium ${loraLoaded ? 'text-zinc-400 dark:text-zinc-600' : 'text-zinc-600 dark:text-zinc-400'}`} title={t('thinkingTooltip')}>{t('thinkingCot')}</span>
               <button
                 onClick={() => !loraLoaded && setThinking(!thinking)}
                 disabled={loraLoaded}
@@ -2087,7 +2136,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
               onChange={setShift}
               formatDisplay={(val) => val.toFixed(1)}
               helpText={t('timestepShiftForBase')}
-              title="Adjusts the diffusion schedule. Only affects base model."
+              title={t('shiftTooltip')}
             />
 
             {/* Divider */}
@@ -2107,7 +2156,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
               <div className="flex items-center gap-2">
                 <Music2 size={16} className="text-zinc-500" />
                 <div className="flex flex-col items-start">
-                  <span title="Controls the 5Hz lyric/caption model sampling behavior.">{t('lmParameters')}</span>
+                  <span title={t('lmParamsTooltip')}>{t('lmParameters')}</span>
                   <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-normal">{t('controlLyricGeneration')}</span>
                 </div>
               </div>
@@ -2126,7 +2175,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                   onChange={setLmTemperature}
                   formatDisplay={(val) => val.toFixed(2)}
                   helpText={t('higherMoreRandom')}
-                  title="Higher temperature = more random word choices."
+                  title={t('tempTooltip')}
                 />
 
                 {/* LM CFG Scale */}
@@ -2139,7 +2188,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                   onChange={setLmCfgScale}
                   formatDisplay={(val) => val.toFixed(1)}
                   helpText={t('noCfgScale')}
-                  title="How strongly the lyric model follows the prompt."
+                  title={t('cfgTooltip')}
                 />
 
                 {/* LM Top-K & Top-P */}
@@ -2151,7 +2200,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                     max={100}
                     step={1}
                     onChange={setLmTopK}
-                    title="Restricts choices to the K most likely tokens. 0 disables."
+                    title={t('topKTooltip')}
                   />
                   <EditableSlider
                     label={t('topP')}
@@ -2161,13 +2210,13 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                     step={0.01}
                     onChange={setLmTopP}
                     formatDisplay={(val) => val.toFixed(2)}
-                    title="Samples from the smallest set whose total probability is P."
+                    title={t('topPTooltip')}
                   />
                 </div>
 
                 {/* LM Negative Prompt */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Words or ideas to steer the lyric model away from.">{t('lmNegativePrompt')}</label>
+                  <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('negPromptTooltip')}>{t('lmNegativePrompt')}</label>
                   <textarea
                     value={lmNegativePrompt}
                     onChange={(e) => setLmNegativePrompt(e.target.value)}
@@ -2180,11 +2229,11 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             )}
 
             <div className="space-y-1">
-              <h4 className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide" title="Controls how much the output follows the input audio.">{t('transform')}</h4>
+              <h4 className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide" title={t('transformTooltip')}>{t('transform')}</h4>
               <p className="text-[11px] text-zinc-400 dark:text-zinc-500">{t('controlSourceAudio')}</p>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Advanced: precomputed audio codes for conditioning.">{t('audioCodes')}</label>
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('audioCodesTooltip')}>{t('audioCodes')}</label>
               <textarea
                 value={audioCodes}
                 onChange={(e) => setAudioCodes(e.target.value)}
@@ -2200,7 +2249,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                     console.log('Convert to Codes: requires source audio upload. Use Gradio UI for this feature.');
                   }}
                   disabled={!sourceAudioUrl}
-                  title="Convert source audio to LM codes (requires source audio)"
+                  title={t('audioCodesBtnTooltip')}
                   className="px-2 py-1 rounded text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Convert to Codes
@@ -2212,7 +2261,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                     console.log('Transcribe: requires audio codes. Use Gradio UI for this feature.');
                   }}
                   disabled={!audioCodes.trim()}
-                  title="Transcribe audio codes to metadata (requires audio codes)"
+                  title={t('getScoresBtnTooltip')}
                   className="px-2 py-1 rounded text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Transcribe
@@ -2222,7 +2271,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Choose text-to-music or audio-based modes.">{t('taskType')}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('taskTypeTooltip')}>{t('taskType')}</label>
                 <select
                   value={taskType}
                   onChange={(e) => setTaskType(e.target.value)}
@@ -2235,7 +2284,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="How strongly the source audio shapes the result.">{t('audioCoverStrength')}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('coverStrengthTooltip')}>{t('audioCoverStrength')}</label>
                 <input
                   type="number"
                   step="0.01"
@@ -2250,7 +2299,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Start time for the region to repaint (seconds).">{t('repaintingStart')}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('repaintStartTooltip')}>{t('repaintingStart')}</label>
                 <input
                   type="number"
                   step="0.1"
@@ -2260,7 +2309,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="End time for the region to repaint (seconds).">{t('repaintingEnd')}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('repaintEndTooltip')}>{t('repaintingEnd')}</label>
                 <input
                   type="number"
                   step="0.1"
@@ -2272,7 +2321,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Additional directives to guide generation.">{t('instruction')}</label>
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('instructionTooltip')}>{t('instruction')}</label>
               <textarea
                 value={instruction}
                 onChange={(e) => setInstruction(e.target.value)}
@@ -2286,7 +2335,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Fraction of the diffusion process to start applying guidance.">{t('cfgIntervalStart')}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('cfgStartTooltip')}>{t('cfgIntervalStart')}</label>
                 <input
                   type="number"
                   step="0.01"
@@ -2298,7 +2347,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Fraction of the diffusion process to stop applying guidance.">{t('cfgIntervalEnd')}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('cfgEndTooltip')}>{t('cfgIntervalEnd')}</label>
                 <input
                   type="number"
                   step="0.01"
@@ -2312,7 +2361,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Override the default timestep schedule (advanced).">{t('customTimesteps')}</label>
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('timestepsTooltip')}>{t('customTimesteps')}</label>
               <input
                 type="text"
                 value={customTimesteps}
@@ -2324,7 +2373,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Scales score-based guidance (advanced).">{t('scoreScale')}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('scoreScaleTooltip')}>{t('scoreScale')}</label>
                 <input
                   type="number"
                   step="0.01"
@@ -2336,7 +2385,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Bigger chunks can be faster but use more memory.">{t('lmBatchChunkSize')}</label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('chunkSizeTooltip')}>{t('lmBatchChunkSize')}</label>
                 <input
                   type="number"
                   min="1"
@@ -2356,7 +2405,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                 onChange={(e) => setTrackName(e.target.value)}
                 className="w-full bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-xs text-zinc-900 dark:text-white focus:outline-none cursor-pointer [&>option]:bg-white [&>option]:dark:bg-zinc-800"
               >
-                <option value="">None</option>
+                <option value="">{t('noneOption')}</option>
                 {TRACK_NAMES.map(name => (
                   <option key={name} value={name}>{name}</option>
                 ))}
@@ -2392,44 +2441,44 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <label
                 className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400"
-                title="Adaptive Dual Guidance: dynamically adjusts CFG for quality. Base model only; slower."
+                title={t('adgTooltip')}
               >
                 <input type="checkbox" checked={useAdg} onChange={() => setUseAdg(!useAdg)} />
                 {t('useAdg')}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Allow the LM to run in larger batches for speed (more VRAM).">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('allowLmBatchTooltip')}>
                 <input type="checkbox" checked={allowLmBatch} onChange={() => setAllowLmBatch(!allowLmBatch)} />
                 {t('allowLmBatch')}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Let the LM reason about metadata like BPM, key, duration.">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('cotMetasTooltip')}>
                 <input type="checkbox" checked={useCotMetas} onChange={() => setUseCotMetas(!useCotMetas)} />
                 {t('useCotMetas')}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Let the LM reason about the caption/style text.">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('cotCaptionTooltip')}>
                 <input type="checkbox" checked={useCotCaption} onChange={() => setUseCotCaption(!useCotCaption)} />
                 {t('useCotCaption')}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Let the LM reason about language selection.">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('cotLanguageTooltip')}>
                 <input type="checkbox" checked={useCotLanguage} onChange={() => setUseCotLanguage(!useCotLanguage)} />
                 {t('useCotLanguage')}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Auto-generate missing fields when possible.">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('autogenTooltip')}>
                 <input type="checkbox" checked={autogen} onChange={() => setAutogen(!autogen)} />
                 {t('autogen')}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Include debug info for constrained decoding.">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('constrainedDebugTooltip')}>
                 <input type="checkbox" checked={constrainedDecodingDebug} onChange={() => setConstrainedDecodingDebug(!constrainedDecodingDebug)} />
                 {t('constrainedDecodingDebug')}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Use the formatted caption produced by the AI formatter.">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('formatCaptionTooltip')}>
                 <input type="checkbox" checked={isFormatCaption} onChange={() => setIsFormatCaption(!isFormatCaption)} />
                 {t('formatCaption')}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Return scorer outputs for diagnostics.">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('getScoresTooltip')}>
                 <input type="checkbox" checked={getScores} onChange={() => setGetScores(!getScores)} />
                 {t('getScores')}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title="Return synced lyric (LRC) output when available.">
+              <label className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400" title={t('getLrcTooltip')}>
                 <input type="checkbox" checked={getLrc} onChange={() => setGetLrc(!getLrc)} />
                 {t('getLrcLyrics')}
               </label>

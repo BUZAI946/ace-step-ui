@@ -203,7 +203,7 @@ export const SongProfile: React.FC<SongProfileProps> = ({ songId, onBack, onPlay
                         <div className="text-xs text-zinc-500">
                             {new Date(song.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} at {new Date(song.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                             {!song.isPublic && song.userId === user?.id && (
-                                <span className="ml-2 px-2 py-0.5 bg-zinc-200 dark:bg-zinc-800 rounded text-xs text-zinc-600 dark:text-zinc-400">Private</span>
+                                <span className="ml-2 px-2 py-0.5 bg-zinc-200 dark:bg-zinc-800 rounded text-xs text-zinc-600 dark:text-zinc-400">{t('privateBadge')}</span>
                             )}
                         </div>
                     </div>
@@ -277,7 +277,7 @@ export const SongProfile: React.FC<SongProfileProps> = ({ songId, onBack, onPlay
                                     className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 px-3 py-2 rounded-full text-sm font-semibold transition-colors text-white"
                                 >
                                     <Edit3 size={16} />
-                                    <span className="hidden md:inline">Edit</span>
+                                    <span className="hidden md:inline">{t('edit')}</span>
                                 </button>
                             )}
                             <button
@@ -311,7 +311,7 @@ export const SongProfile: React.FC<SongProfileProps> = ({ songId, onBack, onPlay
                         {/* Lyrics */}
                         {song.lyrics && (
                             <div className="bg-white dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4">
-                                <h3 className="text-sm font-semibold text-zinc-900 dark:text-white mb-3">Lyrics</h3>
+                                <h3 className="text-sm font-semibold text-zinc-900 dark:text-white mb-3">{t('lyricsHeading')}</h3>
                                 <div className="text-sm text-zinc-700 dark:text-zinc-300 whitespace-pre-line leading-relaxed max-h-72 md:max-h-96 overflow-y-auto">
                                     {song.lyrics}
                                 </div>

@@ -22,6 +22,8 @@ import { Toast, ToastType } from './components/Toast';
 import { SearchPage } from './components/SearchPage';
 import { TrainingPanel } from './components/TrainingPanel';
 import { NewsPage } from './components/NewsPage';
+import { Dashboard } from './components/Dashboard';
+import { NowPlaying } from './components/NowPlaying';
 import { ConfirmDialog } from './components/ConfirmDialog';
 
 
@@ -46,8 +48,8 @@ function AppContent() {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
-  // Navigation State - default to create view
-  const [currentView, setCurrentView] = useState<View>('create');
+  // Navigation State - default to dashboard home
+  const [currentView, setCurrentView] = useState<View>('dashboard');
 
   // Content State
   const [songs, setSongs] = useState<Song[]>([]);
@@ -76,6 +78,7 @@ function AppContent() {
 
   // UI State
   const [isGenerating, setIsGenerating] = useState(false);
+  const [showNowPlaying, setShowNowPlaying] = useState(false);
   const [showRightSidebar, setShowRightSidebar] = useState(true);
   const [showLeftSidebar, setShowLeftSidebar] = useState(true);
   const [pendingAudioSelection, setPendingAudioSelection] = useState<{ target: 'reference' | 'source'; url: string; title?: string } | null>(null);
@@ -261,9 +264,11 @@ function AppContent() {
         return;
       }
 
-      if (path === '/create' || path === '/') {
+      if (path === '/create') {
         setCurrentView('create');
         setMobileShowList(false);
+      } else if (path === '/') {
+        setCurrentView('dashboard');
       } else if (path === '/library') {
         setCurrentView('library');
       } else if (path.startsWith('/@')) {
@@ -316,7 +321,22 @@ function AppContent() {
           coverUrl: `https://picsum.photos/seed/${s.id}/400/400`,
           duration: s.duration && s.duration > 0 ? `${Math.floor(s.duration / 60)}:${String(Math.floor(s.duration % 60)).padStart(2, '0')}` : '0:00',
           createdAt: new Date(s.created_at || s.createdAt),
-          tags: s.tags || [],
+          tags: (() => {
+            // 兼容数据库各种 tags 格式：数组 / JSON 数组字符串 / 逗号分隔字符串 / null
+            const t = s.tags;
+            if (Array.isArray(t)) return t.filter(Boolean);
+            if (typeof t === 'string' && t.trim()) {
+              const trimmed = t.trim();
+              if (trimmed.startsWith('[')) {
+                try {
+                  const arr = JSON.parse(trimmed);
+                  if (Array.isArray(arr)) return arr.map((x: any) => String(x)).filter(Boolean);
+                } catch { /* 不是 JSON，走下方拆分 */ }
+              }
+              return trimmed.split(/[,，、/|;；\n]/).map((x: string) => x.trim()).filter(Boolean);
+            }
+            return [];
+          })(),
           audioUrl: getAudioUrl(s.audio_url, s.id),
           isPublic: s.is_public,
           likeCount: s.like_count || 0,
@@ -733,7 +753,7 @@ function AppContent() {
         } else if (status.status === 'failed') {
           cleanupJob(jobId, tempId);
           console.error(`Job ${jobId} failed:`, status.error);
-          showToast(`${t('generationFailed')}: ${status.error || 'Unknown error'}`, 'error');
+          showToast(`${t('generationFailed')}: ${status.error || t('unknownError')}`, 'error');
         }
       } catch (pollError) {
         console.error(`Polling error for job ${jobId}:`, pollError);
@@ -1100,7 +1120,7 @@ function AppContent() {
             headers: { Authorization: `Bearer ${token!}` }
           });
           if (!response.ok) {
-            throw new Error('Failed to delete upload');
+            throw new Error(t('failedToDeleteUpload'));
           }
           setReferenceTracks(prev => prev.filter(track => track.id !== trackId));
           showToast(t('songDeleted'));
@@ -1212,6 +1232,32 @@ function AppContent() {
   // Render Layout Logic
   const renderContent = () => {
     switch (currentView) {
+      case 'dashboard':
+        return (
+          <div className="flex-1 view-enter" key="dashboard">
+            <Dashboard
+              songs={songs}
+              playlists={playlists}
+              likedSongIds={likedSongIds}
+              onNavigate={(v) => {
+                setCurrentView(v);
+                if (v === 'create') {
+                  setMobileShowList(false);
+                  window.history.pushState({}, '', '/');
+                } else if (v === 'library') {
+                  window.history.pushState({}, '', '/library');
+                } else if (v === 'search') {
+                  window.history.pushState({}, '', '/search');
+                }
+              }}
+              onPlaySong={playSong}
+              currentSong={currentSong}
+              isPlaying={isPlaying}
+              onReusePrompt={handleReuse}
+            />
+          </div>
+        );
+
       case 'library': {
         const allSongs = user ? songs.filter(s => s.userId === user.id) : [];
         return (
@@ -1394,7 +1440,9 @@ function AppContent() {
           currentView={currentView}
           onNavigate={(v) => {
             setCurrentView(v);
-            if (v === 'create') {
+            if (v === 'dashboard') {
+              window.history.pushState({}, '', '/');
+            } else if (v === 'create') {
               setMobileShowList(false);
               window.history.pushState({}, '', '/');
             } else if (v === 'library') {
@@ -1447,6 +1495,7 @@ function AppContent() {
         onAddToPlaylist={() => currentSong && openAddToPlaylistModal(currentSong)}
         onDelete={() => currentSong && handleDeleteSong(currentSong)}
         onPlayFirst={playFirst}
+        onOpenNowPlaying={() => setShowNowPlaying(true)}
       />
 
       <CreatePlaylistModal
@@ -1521,6 +1570,31 @@ function AppContent() {
         onConfirm={() => confirmDialog?.onConfirm()}
         onCancel={() => setConfirmDialog(null)}
       />
+
+      {showNowPlaying && currentSong && (
+        <NowPlaying
+          song={currentSong}
+          isPlaying={isPlaying}
+          currentTime={currentTime}
+          duration={duration}
+          onSeek={handleSeek}
+          onTogglePlay={togglePlay}
+          onNext={playNext}
+          onPrevious={playPrevious}
+          onClose={() => setShowNowPlaying(false)}
+          isLiked={currentSong ? likedSongIds.has(currentSong.id) : false}
+          onToggleLike={() => currentSong && toggleLike(currentSong.id)}
+          onReusePrompt={handleReuse}
+          queue={playQueue}
+          queueIndex={queueIndex}
+          onPlayAt={(i) => {
+            const q = playQueue[i];
+            if (q) playSong(q, playQueue);
+          }}
+          onPlaySimilar={(s, list) => playSong(s, list)}
+          onSongUpdate={handleSongUpdate}
+        />
+      )}
     </div>
   );
 }

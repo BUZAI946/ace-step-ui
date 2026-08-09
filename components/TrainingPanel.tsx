@@ -236,7 +236,7 @@ export const TrainingPanel: React.FC = () => {
   const handleInitModel = useCallback(async () => {
     if (!token) return;
     setModelInitializing(true);
-    setModelInitStatus('Initializing model...');
+    setModelInitStatus(t('statusInitializingModel'));
     try {
       const result = await trainingApi.initModel({
         checkpoint: selectedCheckpoint,
@@ -253,12 +253,12 @@ export const TrainingPanel: React.FC = () => {
       }, token);
       setModelInitStatus(result.status || result.error || '');
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Failed';
-      setModelInitStatus(msg.includes('501') ? 'Use Gradio UI to initialize model' : msg);
+      const msg = error instanceof Error ? error.message : t('statusFailed');
+      setModelInitStatus(msg.includes('501') ? t('statusUseGradio') : msg);
     } finally {
       setModelInitializing(false);
     }
-  }, [token, selectedCheckpoint, selectedConfig, selectedDevice, initLlm, lmModelPath, selectedBackend, useFlashAttention, offloadToCpu, offloadDitToCpu, compileModel, quantization]);
+  }, [token, selectedCheckpoint, selectedConfig, selectedDevice, initLlm, lmModelPath, selectedBackend, useFlashAttention, offloadToCpu, offloadDitToCpu, compileModel, quantization, t]);
 
   // === Drop zone handlers ===
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -301,7 +301,7 @@ export const TrainingPanel: React.FC = () => {
   const handleUploadAndBuild = useCallback(async () => {
     if (!token || queuedFiles.length === 0) return;
     setUploading(true);
-    setUploadStatus('Uploading files...');
+    setUploadStatus(t('statusUploadingFiles'));
     try {
       await trainingApi.uploadAudio(queuedFiles, uploadDatasetName, token);
       setUploadStatus(`Uploaded ${queuedFiles.length} files. Building dataset...`);
@@ -328,17 +328,17 @@ export const TrainingPanel: React.FC = () => {
       markStep('upload');
       setUploadStatus('');
     } catch (error) {
-      setUploadStatus(`Error: ${error instanceof Error ? error.message : 'Upload failed'}`);
+      setUploadStatus(`Error: ${error instanceof Error ? error.message : t('statusUploadFailed')}`);
     } finally {
       setUploading(false);
     }
-  }, [token, queuedFiles, uploadDatasetName, datasetSettings, markStep]);
+  }, [token, queuedFiles, uploadDatasetName, datasetSettings, markStep, t]);
 
   // === Scan directory ===
   const handleScanDirectory = useCallback(async () => {
     if (!token || !scanDir) return;
     setScanning(true);
-    setScanStatus('Scanning...');
+    setScanStatus(t('statusScanning'));
     try {
       const result = await trainingApi.scanDirectory({
         audioDir: scanDir,
@@ -351,11 +351,11 @@ export const TrainingPanel: React.FC = () => {
       setSampleCount(result.sampleCount);
       if (result.dataframe) parseDataframe(result.dataframe);
     } catch (error) {
-      setScanStatus(`Error: ${error instanceof Error ? error.message : 'Scan failed'}`);
+      setScanStatus(`Error: ${error instanceof Error ? error.message : t('statusScanFailed')}`);
     } finally {
       setScanning(false);
     }
-  }, [token, scanDir, datasetSettings]);
+  }, [token, scanDir, datasetSettings, t]);
 
   // === Load existing dataset ===
   const handleLoadDataset = useCallback(async () => {
@@ -375,7 +375,7 @@ export const TrainingPanel: React.FC = () => {
       setSavePath(datasetPath);
       markStep('upload');
     } catch (error) {
-      setDatasetStatus(`${t('error')}: ${error instanceof Error ? error.message : 'Failed'}`);
+      setDatasetStatus(`${t('error')}: ${error instanceof Error ? error.message : t('statusFailed')}`);
     } finally {
       setDatasetLoading(false);
     }
@@ -402,8 +402,8 @@ export const TrainingPanel: React.FC = () => {
         populateSampleFields(sample);
       }
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Failed';
-      setAutoLabelStatus(msg.includes('501') ? 'Auto-label requires model loaded in Gradio UI' : msg);
+      const msg = error instanceof Error ? error.message : t('statusFailed');
+      setAutoLabelStatus(msg.includes('501') ? t('statusAutoLabelModel') : msg);
     } finally {
       setAutoLabeling(false);
     }
@@ -443,7 +443,7 @@ export const TrainingPanel: React.FC = () => {
       setEditSaveStatus(result.status as string);
       markStep('edit');
     } catch (error) {
-      setEditSaveStatus(`${t('error')}: ${error instanceof Error ? error.message : 'Failed'}`);
+      setEditSaveStatus(`${t('error')}: ${error instanceof Error ? error.message : t('statusFailed')}`);
     } finally {
       setSaving(false);
     }
@@ -459,9 +459,9 @@ export const TrainingPanel: React.FC = () => {
         allInstrumental: datasetSettings.allInstrumental,
         genreRatio: datasetSettings.genreRatio,
       }, token);
-      setDatasetStatus('Settings updated');
+      setDatasetStatus(t('statusSettingsUpdated'));
     } catch (error) {
-      setDatasetStatus(`${t('error')}: ${error instanceof Error ? error.message : 'Failed'}`);
+      setDatasetStatus(`${t('error')}: ${error instanceof Error ? error.message : t('statusFailed')}`);
     }
   }, [token, datasetSettings, t]);
 
@@ -483,7 +483,7 @@ export const TrainingPanel: React.FC = () => {
       if (result.path) setSavePath(result.path);
       markStep('save');
     } catch (error) {
-      setSaveStatus(`${t('error')}: ${error instanceof Error ? error.message : 'Failed'}`);
+      setSaveStatus(`${t('error')}: ${error instanceof Error ? error.message : t('statusFailed')}`);
     } finally {
       setSaving(false);
     }
@@ -493,24 +493,24 @@ export const TrainingPanel: React.FC = () => {
   const handleLoadDatasetForPreprocess = useCallback(async () => {
     if (!token) return;
     setPreprocessDatasetLoading(true);
-    setPreprocessDatasetStatus('Loading dataset for preprocessing...');
+    setPreprocessDatasetStatus(t('statusLoadingDataset'));
     try {
       const result = await trainingApi.loadDataset(preprocessDatasetPath, token);
       setPreprocessDatasetStatus(result.status || `Loaded ${result.sampleCount} samples`);
       if (result.sampleCount) setSampleCount(result.sampleCount);
       if (result.dataframe) parseDataframe(result.dataframe);
     } catch (error) {
-      setPreprocessDatasetStatus(`Error: ${error instanceof Error ? error.message : 'Failed to load'}`);
+      setPreprocessDatasetStatus(`Error: ${error instanceof Error ? error.message : t('statusFailedToLoad')}`);
     } finally {
       setPreprocessDatasetLoading(false);
     }
-  }, [token, preprocessDatasetPath]);
+  }, [token, preprocessDatasetPath, t]);
 
   // === Preprocess ===
   const handlePreprocess = useCallback(async () => {
     if (!token) return;
     setPreprocessing(true);
-    setPreprocessStatus('Preprocessing...');
+    setPreprocessStatus(t('statusPreprocessing'));
     try {
       const result = await trainingApi.preprocess({
         datasetPath: preprocessDatasetPath || savePath || datasetPath,
@@ -519,11 +519,11 @@ export const TrainingPanel: React.FC = () => {
       setPreprocessStatus(result.message || result.status);
       markStep('preprocess');
     } catch (error) {
-      setPreprocessStatus(`Error: ${error instanceof Error ? error.message : 'Preprocessing failed'}`);
+      setPreprocessStatus(`Error: ${error instanceof Error ? error.message : t('statusPreprocessingFailed')}`);
     } finally {
       setPreprocessing(false);
     }
-  }, [token, preprocessDatasetPath, savePath, datasetPath, preprocessOutputDir, markStep]);
+  }, [token, preprocessDatasetPath, savePath, datasetPath, preprocessOutputDir, markStep, t]);
 
   // === Load tensors ===
   const handleLoadTensors = useCallback(async () => {
@@ -532,9 +532,9 @@ export const TrainingPanel: React.FC = () => {
       const result = await trainingApi.loadTensors(trainingParams.tensorDir, token);
       setTrainingDatasetInfo(result.status);
     } catch (error) {
-      setTrainingDatasetInfo(`Error: ${error instanceof Error ? error.message : 'Failed'}`);
+      setTrainingDatasetInfo(`Error: ${error instanceof Error ? error.message : t('statusFailed')}`);
     }
-  }, [token, trainingParams.tensorDir]);
+  }, [token, trainingParams.tensorDir, t]);
 
   // === Training ===
   const handleStartTraining = useCallback(async () => {
@@ -553,7 +553,7 @@ export const TrainingPanel: React.FC = () => {
       setTrainingMetrics(result.metrics);
       markStep('train');
     } catch (error) {
-      setTrainingProgress(`${t('error')}: ${error instanceof Error ? error.message : 'Failed'}`);
+      setTrainingProgress(`${t('error')}: ${error instanceof Error ? error.message : t('statusFailed')}`);
     } finally {
       setIsTraining(false);
     }
@@ -574,7 +574,7 @@ export const TrainingPanel: React.FC = () => {
   const handleExportLora = useCallback(async () => {
     if (!token) return;
     setExporting(true);
-    setExportStatus('Exporting...');
+    setExportStatus(t('statusExporting'));
     try {
       const result = await trainingApi.exportLora({
         exportPath,
@@ -583,7 +583,7 @@ export const TrainingPanel: React.FC = () => {
       setExportStatus(result.status as string);
       markStep('export');
     } catch (error) {
-      setExportStatus(`${t('error')}: ${error instanceof Error ? error.message : 'Failed'}`);
+      setExportStatus(`${t('error')}: ${error instanceof Error ? error.message : t('statusFailed')}`);
     } finally {
       setExporting(false);
     }
@@ -682,31 +682,31 @@ export const TrainingPanel: React.FC = () => {
         <Section title={
           <button onClick={() => setShowModelConfig(!showModelConfig)} className="flex items-center gap-1.5 w-full text-left">
             <Settings size={12} />
-            <span>Model Configuration</span>
+            <span>{t('modelConfig')}</span>
             <ChevronRight size={12} className={`ml-auto transition-transform ${showModelConfig ? 'rotate-90' : ''}`} />
           </button>
         }>
           {showModelConfig && (
             <div className="space-y-2 mt-2">
               <div className="flex gap-2 items-center">
-                <FieldRow label="Checkpoint">
+                <FieldRow label={t('checkpoint')}>
                   <select value={selectedCheckpoint} onChange={e => setSelectedCheckpoint(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-zinc-200">
                     {modelCheckpoints.map(c => <option key={c} value={c}>{c}</option>)}
-                    {modelCheckpoints.length === 0 && <option value="">No checkpoints found</option>}
+                    {modelCheckpoints.length === 0 && <option value="">{t('noCheckpointsFound')}</option>}
                   </select>
                 </FieldRow>
                 <button onClick={handleRefreshCheckpoints} className="p-1.5 bg-white/5 hover:bg-white/10 rounded-lg text-zinc-400">
                   <RefreshCw size={12} />
                 </button>
               </div>
-              <FieldRow label="Config">
+              <FieldRow label={t('configLabel')}>
                 <select value={selectedConfig} onChange={e => setSelectedConfig(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-zinc-200">
                   {modelConfigs.map(c => <option key={c} value={c}>{c}</option>)}
-                  {modelConfigs.length === 0 && <option value="">No configs found</option>}
+                  {modelConfigs.length === 0 && <option value="">{t('noConfigsFound')}</option>}
                 </select>
               </FieldRow>
               <div className="grid grid-cols-2 gap-2">
-                <FieldRow label="Device">
+                <FieldRow label={t('device')}>
                   <select value={selectedDevice} onChange={e => setSelectedDevice(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-zinc-200">
                     {DEVICES.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
@@ -744,8 +744,8 @@ export const TrainingPanel: React.FC = () => {
                 </label>
               </div>
               {initLlm && (
-                <FieldRow label="LM Model">
-                  <input type="text" value={lmModelPath} onChange={e => setLmModelPath(e.target.value)} placeholder="LM model path" className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-zinc-200" />
+                <FieldRow label={t('lmModel')}>
+                  <input type="text" value={lmModelPath} onChange={e => setLmModelPath(e.target.value)} placeholder={t('lmModelPath')} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-zinc-200" />
                 </FieldRow>
               )}
               <button onClick={handleInitModel} disabled={modelInitializing} className="w-full py-1.5 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-50">
@@ -767,7 +767,7 @@ export const TrainingPanel: React.FC = () => {
                 className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-all ${isDragOver ? 'border-pink-500 bg-pink-500/10' : 'border-white/10 hover:border-white/20 hover:bg-white/[0.02]'}`}
               >
                 <Upload size={24} className={`mx-auto mb-2 ${isDragOver ? 'text-pink-400' : 'text-zinc-500'}`} />
-                <p className="text-xs text-zinc-400">Drop audio files here or click to browse</p>
+                <p className="text-xs text-zinc-400">{t('dropAudioHere')}</p>
                 <p className="text-[10px] text-zinc-600 mt-1">.wav, .mp3, .flac, .ogg, .opus</p>
                 <input ref={fileInputRef} type="file" multiple accept=".wav,.mp3,.flac,.ogg,.opus" onChange={handleFileSelect} className="hidden" />
               </div>
@@ -786,7 +786,7 @@ export const TrainingPanel: React.FC = () => {
               {queuedFiles.length > 0 && (
                 <div className="mt-2 space-y-2">
                   <FieldRow label={t('datasetName')}>
-                    <input type="text" value={uploadDatasetName} onChange={e => setUploadDatasetName(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder="my_lora_dataset" />
+                    <input type="text" value={uploadDatasetName} onChange={e => setUploadDatasetName(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder={t('myLoraDataset')} />
                   </FieldRow>
                   <button onClick={handleUploadAndBuild} disabled={uploading || !uploadDatasetName.trim()} className="w-full py-2 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white rounded-lg text-xs font-medium flex items-center justify-center gap-2 disabled:opacity-50">
                     {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
@@ -798,12 +798,12 @@ export const TrainingPanel: React.FC = () => {
             </Section>
 
             {/* Scan Directory */}
-            <Section title="Scan Directory">
+            <Section title={t('scanDirectory')}>
               <div className="flex gap-2">
-                <input type="text" value={scanDir} onChange={e => setScanDir(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder="./path/to/audio/folder" />
+                <input type="text" value={scanDir} onChange={e => setScanDir(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder={t('audioScanPath')} />
                 <button onClick={handleScanDirectory} disabled={scanning || !scanDir} className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-zinc-300 rounded-lg text-xs font-medium flex items-center gap-1.5 disabled:opacity-50">
                   {scanning ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
-                  Scan
+                  {t('scanDataset')}
                 </button>
               </div>
               {scanStatus && <p className="text-xs text-zinc-400 mt-1.5 break-words">{scanStatus}</p>}
@@ -812,7 +812,7 @@ export const TrainingPanel: React.FC = () => {
             {/* Load Existing Dataset */}
             <Section title={t('loadExistingDataset')}>
               <div className="flex gap-2">
-                <input type="text" value={datasetPath} onChange={e => setDatasetPath(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder="./datasets/my_dataset.json" />
+                <input type="text" value={datasetPath} onChange={e => setDatasetPath(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder={t('datasetJsonPath')} />
                 <button onClick={handleLoadDataset} disabled={datasetLoading} className="px-3 py-1.5 bg-pink-500/20 hover:bg-pink-500/30 text-pink-400 rounded-lg text-xs font-medium flex items-center gap-1.5 disabled:opacity-50">
                   {datasetLoading ? <Loader2 size={14} className="animate-spin" /> : <FolderOpen size={14} />}
                   {t('loadDataset')}
@@ -858,7 +858,7 @@ export const TrainingPanel: React.FC = () => {
                       <input type="text" value={datasetSettings.datasetName} onChange={e => setDatasetSettings(s => ({ ...s, datasetName: e.target.value }))} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                     </FieldRow>
                     <FieldRow label={t('customActivationTag')}>
-                      <input type="text" value={datasetSettings.customTag} onChange={e => setDatasetSettings(s => ({ ...s, customTag: e.target.value }))} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder="e.g. my_style" />
+                      <input type="text" value={datasetSettings.customTag} onChange={e => setDatasetSettings(s => ({ ...s, customTag: e.target.value }))} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder={t('egMyStyle')} />
                     </FieldRow>
                     <FieldRow label={t('tagPosition')}>
                       <select value={datasetSettings.tagPosition} onChange={e => setDatasetSettings(s => ({ ...s, tagPosition: e.target.value as DatasetSettings['tagPosition'] }))} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50">
@@ -912,9 +912,9 @@ export const TrainingPanel: React.FC = () => {
                 <Section title={`${t('editSample')} (${currentSampleIdx + 1}/${sampleCount})`}>
                   {/* Sample Navigation */}
                   <div className="flex items-center gap-2 mb-2">
-                    <button onClick={() => handleSampleNavigate(currentSampleIdx - 1)} disabled={currentSampleIdx <= 0} className="px-2 py-1 bg-white/5 hover:bg-white/10 text-zinc-300 rounded text-xs disabled:opacity-30">Prev</button>
+                    <button onClick={() => handleSampleNavigate(currentSampleIdx - 1)} disabled={currentSampleIdx <= 0} className="px-2 py-1 bg-white/5 hover:bg-white/10 text-zinc-300 rounded text-xs disabled:opacity-30">{t('btnPrev')}</button>
                     <input type="number" min={1} max={sampleCount} value={currentSampleIdx + 1} onChange={e => { const v = parseInt(e.target.value) - 1; if (v >= 0 && v < sampleCount) handleSampleNavigate(v); }} className="w-16 bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-center text-zinc-200" />
-                    <button onClick={() => handleSampleNavigate(currentSampleIdx + 1)} disabled={currentSampleIdx >= sampleCount - 1} className="px-2 py-1 bg-white/5 hover:bg-white/10 text-zinc-300 rounded text-xs disabled:opacity-30">Next</button>
+                    <button onClick={() => handleSampleNavigate(currentSampleIdx + 1)} disabled={currentSampleIdx >= sampleCount - 1} className="px-2 py-1 bg-white/5 hover:bg-white/10 text-zinc-300 rounded text-xs disabled:opacity-30">{t('next')}</button>
                     <span className="text-[10px] text-zinc-500 ml-auto truncate max-w-[100px]">{currentSample?.filename || ''}</span>
                   </div>
 
@@ -946,33 +946,33 @@ export const TrainingPanel: React.FC = () => {
                     </div>
                     {editRawLyrics && (
                       <div>
-                        <label className="text-[11px] text-zinc-500 mb-0.5 block">Raw Lyrics (read-only)</label>
+                        <label className="text-[11px] text-zinc-500 mb-0.5 block">{t('rawLyricsReadonly')}</label>
                         <textarea value={editRawLyrics} readOnly rows={3} className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-400 resize-none opacity-60" />
                       </div>
                     )}
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-[11px] text-zinc-500 mb-0.5 block">BPM</label>
+                        <label className="text-[11px] text-zinc-500 mb-0.5 block">{t('bpm')}</label>
                         <input type="number" value={editBpm} onChange={e => setEditBpm(parseInt(e.target.value) || 0)} className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                       </div>
                       <div>
-                        <label className="text-[11px] text-zinc-500 mb-0.5 block">Key</label>
-                        <input type="text" value={editKey} onChange={e => setEditKey(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder="e.g. C major" />
+                        <label className="text-[11px] text-zinc-500 mb-0.5 block">{t('key')}</label>
+                        <input type="text" value={editKey} onChange={e => setEditKey(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder={t('egCMajor')} />
                       </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="text-[11px] text-zinc-500 mb-0.5 block">Time Sig</label>
+                        <label className="text-[11px] text-zinc-500 mb-0.5 block">{t('timeSig')}</label>
                         <select value={editTimeSig} onChange={e => setEditTimeSig(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50">
                           {TIME_SIGS.map(ts => <option key={ts} value={ts}>{ts || 'Auto'}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="text-[11px] text-zinc-500 mb-0.5 block">Duration</label>
+                        <label className="text-[11px] text-zinc-500 mb-0.5 block">{t('duration')}</label>
                         <input type="number" value={editDuration} readOnly className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-400 opacity-60" />
                       </div>
                       <div>
-                        <label className="text-[11px] text-zinc-500 mb-0.5 block">Language</label>
+                        <label className="text-[11px] text-zinc-500 mb-0.5 block">{t('language')}</label>
                         <select value={editLanguage} onChange={e => setEditLanguage(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50">
                           {LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
                         </select>
@@ -991,7 +991,7 @@ export const TrainingPanel: React.FC = () => {
 
                 {/* Save Dataset */}
                 <Section title={t('saveDataset')}>
-                  <FieldRow label="Save Path">
+                  <FieldRow label={t('savePath')}>
                     <input type="text" value={savePath} onChange={e => setSavePath(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                   </FieldRow>
                   <button onClick={handleSaveDataset} disabled={saving} className="w-full mt-2 py-2 bg-green-500/20 hover:bg-green-500/30 text-green-400 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-50">
@@ -1002,28 +1002,28 @@ export const TrainingPanel: React.FC = () => {
                 </Section>
 
                 {/* Preprocess to Tensors (matches Gradio's Step 5 with its own Load Existing Dataset) */}
-                <Section title="Preprocess to Tensors">
+                <Section title={t('preprocessSection')}>
                   <p className="text-[10px] text-zinc-500 mb-2">{t('preprocessDescription')}</p>
 
                   {/* Load Existing Dataset for Preprocess (Gradio: load_existing_dataset_path/btn/status) */}
                   <div className="mb-3 p-2 bg-white/[0.02] border border-white/5 rounded-lg space-y-2">
-                    <label className="text-[10px] text-zinc-500 font-medium">Load Existing Dataset</label>
+                    <label className="text-[10px] text-zinc-500 font-medium">{t('loadExistingDatasetLabel')}</label>
                     <div className="flex gap-2">
-                      <input type="text" value={preprocessDatasetPath} onChange={e => setPreprocessDatasetPath(e.target.value)} placeholder="./datasets/my_lora_dataset.json" className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
+                      <input type="text" value={preprocessDatasetPath} onChange={e => setPreprocessDatasetPath(e.target.value)} placeholder={t('datasetJsonPath')} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                       <button onClick={handleLoadDatasetForPreprocess} disabled={preprocessDatasetLoading} className="px-3 py-1.5 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded-lg text-xs font-medium flex items-center gap-1.5 disabled:opacity-50">
                         {preprocessDatasetLoading ? <Loader2 size={14} className="animate-spin" /> : <FolderOpen size={14} />}
-                        Load
+                        {t('loadDataset')}
                       </button>
                     </div>
                     {preprocessDatasetStatus && <p className="text-[10px] text-zinc-400 break-words">{preprocessDatasetStatus}</p>}
                   </div>
 
-                  <FieldRow label="Output Dir">
+                  <FieldRow label={t('outputDir')}>
                     <input type="text" value={preprocessOutputDir} onChange={e => setPreprocessOutputDir(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                   </FieldRow>
                   <button onClick={handlePreprocess} disabled={preprocessing} className="w-full mt-2 py-2 bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-50">
                     {preprocessing ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
-                    {preprocessing ? 'Preprocessing...' : 'Preprocess'}
+                    {preprocessing ? t('preprocessing') : t('preprocess')}
                   </button>
                   {preprocessStatus && <p className="text-xs text-zinc-400 mt-1.5 break-words">{preprocessStatus}</p>}
                 </Section>
@@ -1040,7 +1040,7 @@ export const TrainingPanel: React.FC = () => {
                 <input type="text" value={trainingParams.tensorDir} onChange={e => setTrainingParams(p => ({ ...p, tensorDir: e.target.value }))} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                 <button onClick={handleLoadTensors} className="px-3 py-1.5 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded-lg text-xs font-medium flex items-center gap-1.5">
                   <FolderOpen size={14} />
-                  Load
+                  {t('loadDataset')}
                 </button>
               </div>
               {trainingDatasetInfo && <p className="text-xs text-zinc-400 mt-1.5 break-words whitespace-pre-wrap">{trainingDatasetInfo}</p>}
@@ -1062,18 +1062,18 @@ export const TrainingPanel: React.FC = () => {
                   <input type="number" value={trainingParams.learningRate} onChange={e => setTrainingParams(p => ({ ...p, learningRate: parseFloat(e.target.value) || 0.0003 }))} step={0.0001} className="w-28 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                 </FieldRow>
                 <ParamSlider label={t('maxEpochs')} value={trainingParams.epochs} min={1} max={4000} step={1} onChange={v => setTrainingParams(p => ({ ...p, epochs: v }))} />
-                <ParamSlider label="Batch Size" value={trainingParams.batchSize} min={1} max={8} step={1} onChange={v => setTrainingParams(p => ({ ...p, batchSize: v }))} />
+                <ParamSlider label={t('batchSize')} value={trainingParams.batchSize} min={1} max={8} step={1} onChange={v => setTrainingParams(p => ({ ...p, batchSize: v }))} />
                 <ParamSlider label={t('gradientAccumulation')} value={trainingParams.gradientAccumulation} min={1} max={16} step={1} onChange={v => setTrainingParams(p => ({ ...p, gradientAccumulation: v }))} />
                 <ParamSlider label={`${t('saveEvery')} (${t('epochs')})`} value={trainingParams.saveEvery} min={50} max={1000} step={50} onChange={v => setTrainingParams(p => ({ ...p, saveEvery: v }))} />
-                <ParamSlider label="Shift" value={trainingParams.shift} min={1.0} max={5.0} step={0.5} onChange={v => setTrainingParams(p => ({ ...p, shift: v }))} />
-                <FieldRow label="Seed">
+                <ParamSlider label={t('shift')} value={trainingParams.shift} min={1.0} max={5.0} step={0.5} onChange={v => setTrainingParams(p => ({ ...p, shift: v }))} />
+                <FieldRow label={t('seed')}>
                   <input type="number" value={trainingParams.seed} onChange={e => setTrainingParams(p => ({ ...p, seed: parseInt(e.target.value) || 42 }))} className="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                 </FieldRow>
                 <FieldRow label={t('outputDirectory')}>
                   <input type="text" value={trainingParams.outputDir} onChange={e => setTrainingParams(p => ({ ...p, outputDir: e.target.value }))} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                 </FieldRow>
-                <FieldRow label="Resume Checkpoint">
-                  <input type="text" value={trainingParams.resumeCheckpoint} onChange={e => setTrainingParams(p => ({ ...p, resumeCheckpoint: e.target.value }))} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder="./lora_output/checkpoints/epoch_200" />
+                <FieldRow label={t('resumeCheckpoint')}>
+                  <input type="text" value={trainingParams.resumeCheckpoint} onChange={e => setTrainingParams(p => ({ ...p, resumeCheckpoint: e.target.value }))} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" placeholder={t('loraCheckpointPath')} />
                 </FieldRow>
               </div>
             </Section>
@@ -1105,7 +1105,7 @@ export const TrainingPanel: React.FC = () => {
 
             {/* Loss Chart */}
             {lossChartSvg && (
-              <Section title="Training Loss">
+              <Section title={t('trainingLoss')}>
                 <div className="bg-black/20 rounded-lg p-2">{lossChartSvg}</div>
               </Section>
             )}
@@ -1114,23 +1114,23 @@ export const TrainingPanel: React.FC = () => {
 
         {activeTab === 'export' && (
           <>
-            <Section title="Export LoRA">
+            <Section title={t('exportLora')}>
               <div className="space-y-2">
-                <FieldRow label="Export Path">
+                <FieldRow label={t('exportPath')}>
                   <input type="text" value={exportPath} onChange={e => setExportPath(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                 </FieldRow>
-                <FieldRow label="LoRA Output Dir">
+                <FieldRow label={t('loraOutputDir')}>
                   <input type="text" value={exportOutputDir} onChange={e => setExportOutputDir(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-pink-500/50" />
                 </FieldRow>
               </div>
               <button onClick={handleExportLora} disabled={exporting} className="w-full mt-3 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50">
                 {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-                Export LoRA
+                {t('exportLora')}
               </button>
               {exportStatus && <p className="text-xs text-zinc-400 mt-2 break-words">{exportStatus}</p>}
             </Section>
 
-            <Section title="Load LoRA for Inference">
+            <Section title={t('loadLoraInference')}>
               <p className="text-xs text-zinc-500 mb-2">
                 After exporting, use the LoRA controls in the Create panel to load your trained adapter.
               </p>

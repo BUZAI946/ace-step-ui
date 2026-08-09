@@ -38,6 +38,10 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({ song, onClose, onOpe
     const [titleDraft, setTitleDraft] = useState('');
     const [titleError, setTitleError] = useState<string | null>(null);
     const [isSavingTitle, setIsSavingTitle] = useState(false);
+    const [isEditingLyrics, setIsEditingLyrics] = useState(false);
+    const [lyricsDraft, setLyricsDraft] = useState('');
+    const [lyricsError, setLyricsError] = useState<string | null>(null);
+    const [isSavingLyrics, setIsSavingLyrics] = useState(false);
 
     useEffect(() => {
         if (song) {
@@ -51,6 +55,10 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({ song, onClose, onOpe
             setIsEditingTitle(false);
             setTitleError(null);
             setIsSavingTitle(false);
+            setLyricsDraft(song.lyrics || '');
+            setIsEditingLyrics(false);
+            setLyricsError(null);
+            setIsSavingLyrics(false);
         }
     }, [song?.id]);
 
@@ -71,12 +79,12 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({ song, onClose, onOpe
     const saveTitleEdit = async () => {
         if (!song) return;
         if (!token) {
-            setTitleError('Please sign in to rename.');
+            setTitleError(t('pleaseSignInRename'));
             return;
         }
         const trimmed = titleDraft.trim();
         if (!trimmed) {
-            setTitleError('Title cannot be empty.');
+            setTitleError(t('titleCannotBeEmpty'));
             return;
         }
         if (trimmed === song.title) {
@@ -90,15 +98,36 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({ song, onClose, onOpe
             onSongUpdate?.({ ...song, title: trimmed });
             setIsEditingTitle(false);
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Rename failed';
+            const message = err instanceof Error ? err.message : t('renameFailedMsg');
             setTitleError(message);
         } finally {
             setIsSavingTitle(false);
         }
     };
 
+    const saveLyrics = async () => {
+        if (!song || !isOwner) return;
+        const trimmed = lyricsDraft.trim();
+        if (trimmed === (song.lyrics || '')) {
+            setIsEditingLyrics(false);
+            return;
+        }
+        setIsSavingLyrics(true);
+        setLyricsError(null);
+        try {
+            await songsApi.updateSong(song.id, { lyrics: trimmed }, token);
+            onSongUpdate?.({ ...song, lyrics: trimmed });
+            setIsEditingLyrics(false);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : t('renameFailedMsg');
+            setLyricsError(message);
+        } finally {
+            setIsSavingLyrics(false);
+        }
+    };
+
     const getSourceLabel = (url?: string) => {
-        if (!url) return 'None';
+        if (!url) return t('noneOption');
         try {
             const parsed = new URL(url, window.location.origin);
             const name = decodeURIComponent(parsed.pathname.split('/').pop() || url);
@@ -243,7 +272,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({ song, onClose, onOpe
                                             startTitleEdit();
                                         }}
                                         className="text-zinc-400 hover:text-black dark:hover:text-white p-1 mr-1"
-                                        title="Rename song"
+                                        title={t('renameSongTooltip')}
                                     >
                                         <Edit3 size={18} />
                                     </button>
@@ -380,7 +409,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({ song, onClose, onOpe
                                         <div className="flex items-center gap-2 min-w-0">
                                             <Music size={14} className="text-zinc-400" />
                                             <div className="min-w-0">
-                                                <div className="text-xs text-zinc-500">Reference</div>
+                                                <div className="text-xs text-zinc-500">{t('reference')}</div>
                                                 <div className="text-sm font-medium text-zinc-900 dark:text-white truncate">
                                                     {song.generationParams?.referenceAudioTitle || getSourceLabel(song.generationParams?.referenceAudioUrl)}
                                                 </div>
@@ -416,7 +445,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({ song, onClose, onOpe
                                         <div className="flex items-center gap-2 min-w-0">
                                             <Layers size={14} className="text-zinc-400" />
                                             <div className="min-w-0">
-                                                <div className="text-xs text-zinc-500">Cover</div>
+                                                <div className="text-xs text-zinc-500">{t('cover')}</div>
                                                 <div className="text-sm font-medium text-zinc-900 dark:text-white truncate">
                                                     {song.generationParams?.sourceAudioTitle || getSourceLabel(song.generationParams?.sourceAudioUrl)}
                                                 </div>
@@ -507,29 +536,70 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({ song, onClose, onOpe
                     <div className="bg-white dark:bg-black/20 rounded-xl border border-zinc-200 dark:border-white/5 overflow-hidden">
                         <div className="px-4 py-3 border-b border-zinc-100 dark:border-white/5 flex items-center justify-between bg-zinc-50 dark:bg-white/5">
                             <h3 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2 flex items-center justify-between">{t('lyricsSection')}</h3>
-                            <button
-                                onClick={async (e) => {
-                                    e.stopPropagation();
-                                    try {
-                                        if (song.lyrics) {
-                                            await navigator.clipboard.writeText(song.lyrics);
-                                            setCopiedLyrics(true);
-                                            setTimeout(() => setCopiedLyrics(false), 2000);
-                                        }
-                                    } catch (error) {
-                                        console.error('Failed to copy lyrics:', error);
-                                    }
-                                }}
-                                className={`flex items-center gap-1 text-[10px] font-medium transition-colors cursor-pointer ${copiedLyrics ? 'text-green-500' : 'text-zinc-500 hover:text-black dark:hover:text-white'}`}
-                            >
-                                <Copy size={12} /> {copiedLyrics ? t('copied') : t('copy')}
-                            </button>
-                        </div>
-                        <div className="p-4 max-h-[300px] overflow-y-auto custom-scrollbar">
-                            <div className="text-sm text-zinc-700 dark:text-zinc-300 font-mono whitespace-pre-wrap leading-relaxed opacity-90">
-                                {song.lyrics || <div className="text-zinc-400 dark:text-zinc-600 italic text-center py-8">Instrumental<br /><span className="text-xs not-italic">No lyrics generated</span></div>}
+                            <div className="flex items-center gap-2">
+                                {isOwner && !isEditingLyrics && (
+                                    <button
+                                        onClick={() => { setLyricsDraft(song.lyrics || ''); setLyricsError(null); setIsEditingLyrics(true); }}
+                                        className="flex items-center gap-1 text-[10px] font-medium text-zinc-500 hover:text-pink-500 dark:hover:text-pink-400 transition-colors"
+                                    >
+                                        <Edit3 size={12} /> {t('editLyrics')}
+                                    </button>
+                                )}
+                                {!isEditingLyrics && (
+                                    <button
+                                        onClick={async (e) => {
+                                            e.stopPropagation();
+                                            try {
+                                                if (song.lyrics) {
+                                                    await navigator.clipboard.writeText(song.lyrics);
+                                                    setCopiedLyrics(true);
+                                                    setTimeout(() => setCopiedLyrics(false), 2000);
+                                                }
+                                            } catch (error) {
+                                                console.error('Failed to copy lyrics:', error);
+                                            }
+                                        }}
+                                        className={`flex items-center gap-1 text-[10px] font-medium transition-colors cursor-pointer ${copiedLyrics ? 'text-green-500' : 'text-zinc-500 hover:text-black dark:hover:text-white'}`}
+                                    >
+                                        <Copy size={12} /> {copiedLyrics ? t('copied') : t('copy')}
+                                    </button>
+                                )}
                             </div>
                         </div>
+                        {isEditingLyrics ? (
+                            <div className="p-3">
+                                <textarea
+                                    value={lyricsDraft}
+                                    onChange={(e) => setLyricsDraft(e.target.value)}
+                                    rows={12}
+                                    className="w-full rounded-lg bg-zinc-50 dark:bg-white/5 border border-zinc-200 dark:border-white/10 p-3 text-sm font-mono text-zinc-700 dark:text-zinc-300 focus:outline-none focus:border-pink-500/50 resize-y custom-scrollbar"
+                                    placeholder={song.lyrics || ''}
+                                />
+                                <p className="mt-2 text-[10px] text-zinc-400 dark:text-zinc-500 leading-relaxed">{t('lyricsEditHint')}</p>
+                                {lyricsError && <p className="mt-1 text-[10px] text-red-500">{lyricsError}</p>}
+                                <div className="flex justify-end gap-2 mt-3">
+                                    <button
+                                        onClick={() => setIsEditingLyrics(false)}
+                                        className="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+                                    >
+                                        {t('cancel')}
+                                    </button>
+                                    <button
+                                        onClick={saveLyrics}
+                                        disabled={isSavingLyrics}
+                                        className="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-90 disabled:opacity-50 transition-opacity"
+                                    >
+                                        {isSavingLyrics ? t('saving') : t('save')}
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="p-4 max-h-[300px] overflow-y-auto custom-scrollbar">
+                                <div className="text-sm text-zinc-700 dark:text-zinc-300 font-mono whitespace-pre-wrap leading-relaxed opacity-90">
+                                    {song.lyrics || <div className="text-zinc-400 dark:text-zinc-600 italic text-center py-8">{t('instrumentalLabel')}<br /><span className="text-xs not-italic">{t('noLyricsGenerated')}</span></div>}
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                 </div>

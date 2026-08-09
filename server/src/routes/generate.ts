@@ -46,6 +46,32 @@ function autoTitle(params: { title?: string; lyrics?: string; instrumental?: boo
   return 'Untitled';
 }
 
+// 将 LRC（带时间戳）转换为纯歌词文本；若解析不出有效行则返回空串
+function lrcToPlain(lrc?: string): string {
+  if (!lrc || typeof lrc !== 'string') return '';
+  const lines: string[] = [];
+  for (const raw of lrc.split('\n')) {
+    let line = raw.trim();
+    if (!line) continue;
+    // 去掉行首所有 [mm:ss.xx] / [mm:ss] 时间戳
+    while (/^\[\d{1,2}:\d{2}([.:]\d{1,3})?\]/.test(line)) {
+      line = line.replace(/^\[\d{1,2}:\d{2}([.:]\d{1,3})?\]/, '').trim();
+    }
+    // 过滤元信息行（[ti:...] [ar:...] 等）
+    if (/^\[(ti|ar|al|by|offset|length|re|ve):/i.test(line)) continue;
+    if (line) lines.push(line);
+  }
+  return lines.join('\n');
+}
+
+// 生成成功后最终入库的歌词：优先用模型实际演唱的 LRC，拿不到则用原始歌词
+function effectiveLyrics(params: { instrumental?: boolean; lyrics?: string }, lrc?: string): string {
+  const original = params.instrumental ? '[Instrumental]' : params.lyrics;
+  if (!lrc) return original;
+  const plain = lrcToPlain(lrc);
+  return plain || original;
+}
+
 const audioUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 25 * 1024 * 1024 }, // 25MB max
@@ -441,7 +467,7 @@ router.get('/status/:jobId', authMiddleware, async (req: AuthenticatedRequest, r
                     songId,
                     req.user!.id,
                     songTitle,
-                    params.instrumental ? '[Instrumental]' : params.lyrics,
+                    effectiveLyrics(params, aceStatus.result.lrc),
                     params.style,
                     params.style,
                     storedPath,
@@ -467,7 +493,7 @@ router.get('/status/:jobId', authMiddleware, async (req: AuthenticatedRequest, r
                     songId,
                     req.user!.id,
                     songTitle,
-                    params.instrumental ? '[Instrumental]' : params.lyrics,
+                    effectiveLyrics(params, aceStatus.result.lrc),
                     params.style,
                     params.style,
                     audioUrl,

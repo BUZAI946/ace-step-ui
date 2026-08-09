@@ -115,7 +115,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
              {activeTab === 'all' && (
                  <div className="space-y-1">
                     {allSongs.length === 0 ? (
-                        <div className="text-sm text-zinc-500 dark:text-zinc-400">No songs yet.</div>
+                        <div className="text-sm text-zinc-500 dark:text-zinc-400">{t('noSongsYetMsg')}</div>
                     ) : (
                         allSongs.map((song, idx) => (
                             <div key={song.id} className="group flex items-center gap-4 p-2 rounded hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors" onClick={() => onPlaySong(song, allSongs)}>
@@ -251,7 +251,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
              {activeTab === 'uploads' && (
                  <div className="space-y-2">
                     {referenceTracks.length === 0 ? (
-                        <div className="text-sm text-zinc-500 dark:text-zinc-400">No uploads yet.</div>
+                        <div className="text-sm text-zinc-500 dark:text-zinc-400">{t('noUploadsYetMsg')}</div>
                     ) : (
                         referenceTracks.map((track) => (
                             <div key={track.id} className="flex items-center gap-4 p-3 rounded-lg border border-zinc-200 dark:border-white/5 bg-white dark:bg-zinc-900/40">

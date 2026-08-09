@@ -34,6 +34,7 @@ interface PlayerProps {
     onAddToPlaylist?: () => void;
     onDelete?: () => void;
     onPlayFirst?: () => void;
+    onOpenNowPlaying?: () => void;
 }
 
 export const Player: React.FC<PlayerProps> = ({
@@ -61,7 +62,8 @@ export const Player: React.FC<PlayerProps> = ({
     onReusePrompt,
     onAddToPlaylist,
     onDelete,
-    onPlayFirst
+    onPlayFirst,
+    onOpenNowPlaying
 }) => {
     const { user } = useAuth();
     const { isMobile } = useResponsive();
@@ -175,7 +177,7 @@ export const Player: React.FC<PlayerProps> = ({
                                 <img
                                     src={currentSong.coverUrl}
                                     className="w-full h-full object-cover"
-                                    alt="cover"
+                                    alt={t('coverImgAlt')}
                                     onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }}
                                 />
                             ) : null}
@@ -360,7 +362,7 @@ export const Player: React.FC<PlayerProps> = ({
                     >
                         <div className="w-11 h-11 rounded bg-zinc-200 dark:bg-zinc-800 overflow-hidden shadow-sm flex-shrink-0 relative">
                             {currentSong.coverUrl ? (
-                                <img src={currentSong.coverUrl} className="w-full h-full object-cover" alt="cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                                <img src={currentSong.coverUrl} className="w-full h-full object-cover" alt={t('coverImgAlt')} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                             ) : null}
                             {!currentSong.coverUrl && <AlbumCover seed={currentSong.id || currentSong.title} size="full" className="w-full h-full" />}
                             <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 active:opacity-100 transition-opacity">
@@ -437,7 +439,7 @@ export const Player: React.FC<PlayerProps> = ({
                                 <img
                                     src={currentSong.coverUrl}
                                     className="w-full h-full object-cover"
-                                    alt="cover"
+                                    alt={t('coverImgAlt')}
                                     onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }}
                                 />
                             ) : null}
@@ -659,12 +661,18 @@ export const Player: React.FC<PlayerProps> = ({
 
                 {/* Song Info */}
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 max-w-[30%] lg:max-w-[33%]">
-                    <div className="w-10 h-10 lg:w-12 lg:h-12 rounded bg-zinc-200 dark:bg-zinc-800 overflow-hidden shadow-sm flex-shrink-0">
+                    <button
+                        onClick={() => onOpenNowPlaying?.()}
+                        className="w-10 h-10 lg:w-12 lg:h-12 rounded bg-zinc-200 dark:bg-zinc-800 overflow-hidden shadow-sm flex-shrink-0 tap-highlight-none group/cover relative"
+                        title={t('nowPlaying')}
+                    >
                         {currentSong.coverUrl ? (
-                            <img src={currentSong.coverUrl} className="w-full h-full object-cover" alt="cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                            <img src={currentSong.coverUrl} className="w-full h-full object-cover" alt={t('coverImgAlt')} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                         ) : null}
                         {!currentSong.coverUrl && <AlbumCover seed={currentSong.id || currentSong.title} size="full" className="w-full h-full" />}
-                    </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover/cover:bg-black/30 transition-colors rounded" />
+                        <Maximize2 size={14} className="absolute inset-0 m-auto text-white opacity-0 group-hover/cover:opacity-100 transition-opacity" />
+                    </button>
                     <div className="overflow-hidden min-w-0">
                         <h4
                             onClick={() => onNavigateToSong?.(currentSong.id)}

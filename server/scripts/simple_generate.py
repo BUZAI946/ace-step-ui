@@ -12,7 +12,7 @@ import time
 import torch
 
 # Get ACE-Step path from environment or use default
-ACESTEP_PATH = os.environ.get('ACESTEP_PATH', '/home/ambsd/Desktop/aceui/ACE-Step-1.5')
+ACESTEP_PATH = os.environ.get('ACESTEP_PATH', os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
 
 # Add ACE-Step to path
 sys.path.insert(0, ACESTEP_PATH)
@@ -99,12 +99,14 @@ def generate(
         output_dir = os.path.join(ACESTEP_PATH, "output")
     os.makedirs(output_dir, exist_ok=True)
 
+    effective_lyrics = lyrics if lyrics and not instrumental else ""
+
     # Build generation params
     params = GenerationParams(
         # Basic
         task_type=task_type,
         caption=prompt,
-        lyrics=lyrics if lyrics and not instrumental else "",
+        lyrics=effective_lyrics,
         instrumental=instrumental,
         duration=float(duration) if duration > 0 else -1.0,
         bpm=bpm if bpm > 0 else None,
@@ -187,7 +189,7 @@ def main():
     parser.add_argument("--guidance-scale", type=float, default=10.0, help="Guidance scale")
     parser.add_argument("--batch-size", type=int, default=1, help="Batch size")
     parser.add_argument("--seed", type=int, default=-1, help="Random seed (-1 for random)")
-    parser.add_argument("--audio-format", type=str, default="mp3", choices=["mp3", "flac", "wav"])
+    parser.add_argument("--audio-format", type=str, default="wav", choices=["mp3", "flac", "wav"])
     parser.add_argument("--shift", type=float, default=3.0, help="Timestep shift factor")
 
     # Task type parameters

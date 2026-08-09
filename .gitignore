@@ -94,3 +94,10 @@ wavacity-editor/
 
 # Script logs
 logs/
+
+# Generated audio (too large for GitHub)
+server/public/audio/
+
+# Backups & local-only
+*.bak
+index.react.backup.html

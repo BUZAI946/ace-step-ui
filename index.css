@@ -1,0 +1,289 @@
+/* ============================================================
+   ACE-Step UI · 全局主题
+   玻璃拟态 + 渐变霓虹 (Glassmorphism × Neon Gradient)
+   注意：刻意避免大范围 backdrop-filter，防止 Chrome/Edge
+   大面积 blur 的闪烁/黑屏 bug —— 玻璃感靠半透明 + 边框高光实现
+   ============================================================ */
+
+/* ---------- 1. 基础背景与霓虹光斑 ---------- */
+html.dark { color-scheme: dark; }
+body { background-color: #07070d; }
+
+/* 霓虹光斑：固定在底层，透过半透明玻璃层可见。
+   用 background-position 动画（而非 transform），避免整页重绘闪烁 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(640px 420px at 12% 8%,  rgba(236, 72, 153, 0.16), transparent 62%),
+    radial-gradient(760px 520px at 88% 18%,  rgba(139, 92, 246, 0.14), transparent 62%),
+    radial-gradient(680px 560px at 55% 95%,  rgba(34, 211, 238, 0.10), transparent 62%),
+    radial-gradient(420px 320px at 78% 62%,  rgba(217, 70, 239, 0.07), transparent 60%);
+  background-size: 160% 160%;
+  animation: aurora 26s ease-in-out infinite alternate;
+}
+@keyframes aurora {
+  0%   { background-position: 0% 0%; }
+  50%  { background-position: 70% 40%; }
+  100% { background-position: 30% 80%; }
+}
+
+/* ---------- 2. 玻璃层：半透明 + 高光边框（轻量，无大面积 blur） ---------- */
+.dark .dark\:bg-suno-DEFAULT,
+.dark .dark\:bg-black {
+  background-color: rgba(8, 8, 16, 0.62) !important;
+}
+.dark .dark\:bg-\[\#0a0a0a\] {
+  background-color: rgba(8, 8, 16, 0.62) !important;
+}
+.dark .dark\:bg-suno-sidebar {
+  background-color: rgba(6, 6, 12, 0.7) !important;
+  backdrop-filter: blur(10px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(130%) !important;
+}
+.dark .dark\:bg-suno-panel,
+.dark .dark\:bg-suno-panel\/50,
+.dark .dark\:bg-suno-panel\/95 {
+  background-color: rgba(16, 16, 28, 0.66) !important;
+}
+.dark .dark\:bg-suno-card {
+  background-color: rgba(22, 22, 34, 0.66) !important;
+}
+.dark .dark\:bg-black\/95,
+.dark .dark\:bg-black\/80 {
+  background-color: rgba(6, 6, 12, 0.8) !important;
+  backdrop-filter: blur(10px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(130%) !important;
+}
+.dark .dark\:bg-zinc-900\/40,
+.dark .dark\:bg-zinc-800\/40 {
+  background-color: rgba(24, 24, 32, 0.55) !important;
+}
+
+/* 玻璃边框高光 */
+.dark .dark\:border-white\/5 {
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+.dark .dark\:border-white\/10 {
+  border-color: rgba(255, 255, 255, 0.13) !important;
+}
+
+/* ---------- 3. 霓虹文字与渐变 ---------- */
+.neon-text,
+.gradient-text {
+  background: linear-gradient(92deg, #f472b6 0%, #a78bfa 45%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* ---------- 4. 动效工具类兜底（tailwindcss-animate 风格） ---------- */
+@keyframes enter {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0)
+               scale3d(var(--tw-enter-scale, 1), var(--tw-enter-scale, 1), var(--tw-enter-scale, 1))
+               rotate(var(--tw-enter-rotate, 0));
+  }
+}
+@keyframes exit {
+  to {
+    opacity: var(--tw-exit-opacity, 1);
+    transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0)
+               scale3d(var(--tw-exit-scale, 1), var(--tw-exit-scale, 1), var(--tw-exit-scale, 1))
+               rotate(var(--tw-exit-rotate, 0));
+  }
+}
+.animate-in {
+  animation-name: enter;
+  animation-duration: var(--tw-enter-duration, 300ms);
+}
+.animate-out {
+  animation-name: exit;
+  animation-duration: var(--tw-exit-duration, 300ms);
+}
+.fade-in        { --tw-enter-opacity: 0; }
+.fade-out       { --tw-exit-opacity: 0; }
+.zoom-in-95     { --tw-enter-scale: 0.95; }
+.zoom-out-95    { --tw-exit-scale: 0.95; }
+.slide-in-from-top    { --tw-enter-translate-y: -100%; }
+.slide-in-from-bottom { --tw-enter-translate-y: 100%; }
+.slide-in-from-left   { --tw-enter-translate-x: -100%; }
+.slide-in-from-right  { --tw-enter-translate-x: 100%; }
+.slide-out-to-top     { --tw-exit-translate-y: -100%; }
+.slide-out-to-right   { --tw-exit-translate-x: 100%; }
+.slide-out-to-bottom  { --tw-exit-translate-y: 100%; }
+.slide-out-to-left    { --tw-exit-translate-x: -100%; }
+.duration-200 { --tw-enter-duration: 200ms; --tw-exit-duration: 200ms; animation-duration: 200ms; }
+.duration-300 { --tw-enter-duration: 300ms; --tw-exit-duration: 300ms; animation-duration: 300ms; }
+.duration-500 { --tw-enter-duration: 500ms; --tw-exit-duration: 500ms; animation-duration: 500ms; }
+
+/* 视图切换入场 */
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.995); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.view-enter { animation: viewIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ---------- 5. 滚动条与杂项工具类 ---------- */
+.custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
+.tap-highlight-none { -webkit-tap-highlight-color: transparent; }
+.touch-none  { -webkit-tap-highlight-color: transparent; touch-action: none; }
+.touch-pan-x { touch-action: pan-x; }
+.touch-pan-y { touch-action: pan-y; }
+.touch-manipulation { touch-action: manipulation; }
+.scroll-touch { -webkit-overflow-scrolling: touch; }
+.overscroll-none { overscroll-behavior: none; }
+.overscroll-contain { overscroll-behavior: contain; }
+.safe-area-inset-top    { padding-top: env(safe-area-inset-top, 0px); }
+.safe-area-inset-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.safe-area-inset-left   { padding-left: env(safe-area-inset-left, 0px); }
+.safe-area-inset-right  { padding-right: env(safe-area-inset-right, 0px); }
+.safe-area-inset-x { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.safe-area-inset-y { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.safe-area-inset-all {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+.mobile-only { display: none; }
+.desktop-only { display: block; }
+.mobile-only-flex { display: none; }
+.mobile-only-inline { display: none; }
+.mobile-only-inline-flex { display: none; }
+@media (max-width: 767px) {
+  .mobile-only { display: block; }
+  .mobile-only-flex { display: flex; }
+  .mobile-only-inline { display: inline; }
+  .mobile-only-inline-flex { display: inline-flex; }
+  .desktop-only { display: none; }
+}
+.backdrop-blur-mobile { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.backdrop-blur-mobile-lg { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+
+/* 音乐跳动条 */
+@keyframes music-bars {
+  0%, 100% { height: 20%; opacity: 0.5; }
+  50% { height: 100%; opacity: 1; }
+}
+.music-bar-anim { animation: music-bars 1s ease-in-out infinite; }
+
+/* ---------- 6. 霓虹点缀与微交互 ---------- */
+
+/* 侧栏激活指示条：霓虹光晕 */
+.dark .bg-pink-500.rounded-r-full,
+.bg-pink-500.rounded-r-full {
+  background: linear-gradient(180deg, #f472b6, #a78bfa) !important;
+  box-shadow: 0 0 12px rgba(244, 114, 182, 0.8);
+}
+
+/* 卡片悬浮：上浮 + 霓虹边框光 */
+.glow-card {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.glow-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(244, 114, 182, 0.45) !important;
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.35),
+    0 0 24px rgba(167, 139, 250, 0.18),
+    0 0 48px rgba(236, 72, 153, 0.10);
+}
+
+/* 霓虹脉冲（进行中任务/实时指示） */
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(244, 114, 182, 0.55); }
+  50%      { box-shadow: 0 0 18px rgba(34, 211, 238, 0.75); }
+}
+.glow-pulse { animation: glowPulse 1.8s ease-in-out infinite; }
+
+/* 渐变流动（横幅背景） */
+@keyframes gradientX {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+.gradient-flow {
+  background: linear-gradient(120deg, #ec4899, #8b5cf6, #06b6d4, #8b5cf6, #ec4899);
+  background-size: 300% 300%;
+  animation: gradientX 12s ease infinite;
+}
+
+/* 骨架屏微光 */
+@keyframes shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.10) 50%, rgba(255,255,255,0.04) 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* 弹跳入场（仪表盘统计数字） */
+@keyframes popIn {
+  0%   { opacity: 0; transform: scale(0.6) translateY(8px); }
+  70%  { transform: scale(1.06) translateY(-1px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.pop-in { animation: popIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ---------- 7. Tailwind 插件/缺失类补丁 ----------
+   以下类本地 Tailwind 构建不生成（插件类或 spacing 中不存在的值），
+   手动补全，保证组件样式完整（CDN 版同样缺失，属原有死类）。 */
+.w-18 { width: 1.125rem; }
+.h-18 { height: 1.125rem; }
+.slide-in-from-top-2 { --tw-enter-translate-y: -2rem; }
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-track-transparent::-webkit-scrollbar-track { background: transparent; }
+.scrollbar-thumb-zinc-300::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+.dark .dark\:scrollbar-thumb-zinc-700::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+
+/* ---------- 8. Now Playing 沉浸播放页 ---------- */
+/* 唱片旋转 */
+@keyframes recordSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.record-spin   { animation: recordSpin 18s linear infinite; }
+.record-paused { animation-play-state: paused; }
+
+/* 歌词淡入 */
+@keyframes lyricFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.lyric-fade { animation: lyricFade 0.5s ease both; }
+
+/* 封面光晕呼吸 */
+@keyframes haloPulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50%      { opacity: 0.85; transform: scale(1.06); }
+}
+.halo-pulse { animation: haloPulse 4s ease-in-out infinite; }
+
+/* 相似推荐卡片悬浮 */
+.similar-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.similar-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(244, 114, 182, 0.45) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), 0 0 16px rgba(167, 139, 250, 0.15);
+}

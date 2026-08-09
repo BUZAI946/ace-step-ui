@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ACE-Step · AI 音乐创作</title>
+<style>
+:root{--bg:#09090b;--p:#131316;--c:#1c1c21;--b:#2a2a30;--m:#71717a;--t:#d4d4d8;--g:#f59e0b;--gd:rgba(245,158,11,.1);--gn:#22c55e;--r:14px;--rr:20px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--t);height:100vh;display:flex;overflow:hidden}
+/* Sidebar */
+aside{width:220px;background:var(--p);display:flex;flex-direction:column;padding:24px 14px;gap:2px;border-right:1px solid var(--b);flex-shrink:0}
+aside .logo{font-size:22px;font-weight:800;padding:0 10px 24px;display:flex;align-items:center;gap:8px}
+aside .logo em{font-style:normal;color:var(--g)}
+aside .nv{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r);cursor:pointer;font-size:14px;color:var(--m);transition:.15s;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+aside .nv:hover{color:var(--t);background:var(--c)}
+aside .nv.on{color:var(--g);background:var(--gd);font-weight:600}
+aside .nv .ic{font-size:17px;width:22px;text-align:center}
+aside .divider{height:1px;background:var(--b);margin:12px 10px}
+aside .stats{font-size:11px;color:var(--m);padding:8px 14px;line-height:1.8}
+aside .stats b{color:var(--t);font-size:18px;display:block}
+aside .ver{font-size:10px;color:var(--m);margin-top:auto;padding:8px 14px}
+/* Main */
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--b);flex-shrink:0;background:var(--p)}
+.top h1{font-size:18px;font-weight:700}
+.top .hi{display:flex;align-items:center;gap:16px;font-size:12px;color:var(--m)}
+.top .hi .dot{width:6px;height:6px;border-radius:50%}
+.ct{flex:1;overflow-y:auto;padding:28px}
+.pg{display:none}.pg.on{display:block}
+/* Player bar */
+.pb{display:none;align-items:center;gap:16px;padding:12px 28px;background:var(--p);border-top:1px solid var(--b);flex-shrink:0}
+.pb.on{display:flex}
+.pb .pi{flex:1;min-width:0}.pb .pt{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb .ps{font-size:11px;color:var(--m)}
+.pb .pp{flex:1;max-width:300px;height:5px;background:var(--b);border-radius:3px;cursor:pointer}
+.pb .pf{height:100%;background:var(--g);border-radius:3px;width:0;transition:width .2s}
+.pb .ptm{font-size:12px;color:var(--m);min-width:80px;text-align:right}
+.pb button{width:36px;height:36px;border-radius:50%;border:none;cursor:pointer;font-size:16px;background:var(--c);color:var(--t);flex-shrink:0;transition:.15s;display:flex;align-items:center;justify-content:center}
+.pb button:hover{background:var(--g);color:var(--bg)}
+/* Cards */
+.card{background:var(--c);border-radius:var(--rr);border:1px solid var(--b);padding:22px}
+.card h3{font-size:14px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card h3 .ico{font-size:18px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:11px;color:var(--m);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.form-group textarea,.form-group input,.form-group select{width:100%;background:var(--bg);border:1px solid var(--b);border-radius:var(--r);color:var(--t);font-size:14px;padding:10px 14px;font-family:inherit;resize:none;outline:none}
+.form-group textarea:focus,.form-group input:focus,.form-group select:focus{border-color:var(--g)}
+.form-group textarea::placeholder{color:#52525b}
+.form-row{display:flex;gap:12px}.form-row .form-group{flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{padding:6px 14px;border-radius:50px;cursor:pointer;border:1px solid var(--b);background:var(--bg);font-size:12px;color:var(--m);user-select:none;transition:.15s}
+.tag:hover{border-color:var(--g);color:var(--g)}
+.tag.sel{border-color:var(--g);background:var(--gd);color:var(--g)}
+.btn{width:100%;padding:13px;border-radius:var(--r);border:none;cursor:pointer;font-size:15px;font-weight:700;background:var(--g);color:var(--bg);margin-top:8px;letter-spacing:.5px;transition:.15s}
+.btn:hover{filter:brightness(1.15)}
+.btn:disabled{background:var(--b);color:var(--m);cursor:not-allowed;filter:none}
+/* Result */
+.res{display:none;margin-top:16px;padding:18px;background:var(--bg);border-radius:var(--r);border:1px solid var(--b)}
+.res.on{display:block;animation:fadeIn .4s}@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.res .rt{font-size:16px;font-weight:700;margin-bottom:6px}
+.res .rs{font-size:13px;color:var(--m);margin-bottom:12px}
+.res .rb{height:6px;background:var(--b);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.res .rf{height:100%;background:var(--g);width:0;transition:width .4s}
+.res .re{color:#ef4444;font-size:13px}
+/* Lib */
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.lc{background:var(--c);border-radius:var(--rr);border:1px solid var(--b);padding:18px 20px;cursor:pointer;transition:.15s}
+.lc:hover{border-color:var(--g)}
+.lc .ltt{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc .lst{font-size:12px;color:var(--m);margin:6px 0 14px}
+.lc .lf{display:flex;justify-content:space-between;align-items:center}
+.lc .ld{font-size:11px;color:var(--m)}
+.lc .lp{width:32px;height:32px;border-radius:50%;border:none;font-size:14px;cursor:pointer;background:var(--b);color:var(--t);transition:.15s;display:flex;align-items:center;justify-content:center}
+.lc .lp:hover{background:var(--g);color:var(--bg)}
+.emp{text-align:center;padding:80px 20px;color:var(--m)}.emp .em{font-size:48px;margin-bottom:12px}
+/* Recent */
+.recent-list{display:flex;flex-direction:column;gap:8px}
+.recent-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--bg);border-radius:var(--r);cursor:pointer;transition:.15s;border:1px solid transparent}
+.recent-item:hover{border-color:var(--g)}
+.recent-item .ri-ico{font-size:20px;width:28px;text-align:center}
+.recent-item .ri-info{flex:1;min-width:0}
+.recent-item .ri-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-item .ri-style{font-size:11px;color:var(--m)}
+.recent-item .ri-time{font-size:10px;color:var(--m);flex-shrink:0}
+.recent-item .ri-play{width:28px;height:28px;border-radius:50%;border:none;font-size:12px;cursor:pointer;background:var(--b);color:var(--t);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.recent-item .ri-play:hover{background:var(--g);color:var(--bg)}
+/* Adv */
+.adv-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--m);margin-bottom:14px;user-select:none;width:fit-content}
+.adv-toggle:hover{color:var(--t)}
+.adv-toggle .arr{transition:.2s;display:inline-block;font-size:10px}
+.adv-panel{display:none;padding:18px;background:var(--bg);border-radius:var(--r);border:1px solid var(--b);margin-bottom:14px}
+.adv-panel.on{display:block}
+.tt{font-size:10px;color:var(--m);margin-left:4px}
+/* Titles */
+.sec-title{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.sec-title .ico{font-size:16px}
+/* Player bar big text */
+.pb .pb-art{font-size:22px;width:40px;text-align:center;flex-shrink:0}
+@media(max-width:768px){aside{display:none}.ct{padding:16px}.grid3{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.res.on{animation:none}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo">🎵 ACE<em>Step</em></div>
+  <button class="nv on" data-p="gen"><span class="ic">✨</span> AI 创作</button>
+  <button class="nv" data-p="lib"><span class="ic">📀</span> 我的曲库</button>
+  <div class="divider"></div>
+  <div class="stats"><b id="statCount">-</b>已生成歌曲</div>
+  <div class="stats"><b id="statToday">-</b>今日创作</div>
+  <div class="ver">ACE-Step 1.5 · 本地运行</div>
+</aside>
+<main>
+  <div class="top">
+    <h1 id="pgTitle">AI 创作</h1>
+    <div class="hi"><span class="dot" id="hDot" style="background:var(--m)"></span><span id="hTxt">检测中</span></div>
+  </div>
+  <div class="ct">
+    <!-- GENERATE -->
+    <div class="pg on" id="pg-gen">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;height:100%;align-items:start">
+        <!-- Left column: form -->
+        <div class="card">
+          <h3><span class="ico">🎹</span> 音乐创作</h3>
+          <div class="form-group">
+            <label>模式</label>
+            <div style="display:flex;gap:0;background:var(--bg);border-radius:var(--r);padding:3px">
+              <button onclick="swMode('simple')" id="tbSimple" class="tag sel" style="flex:1;text-align:center;border:none;font-size:13px;cursor:pointer;padding:8px;font-weight:600">简单模式</button>
+              <button onclick="swMode('custom')" id="tbCustom" class="tag" style="flex:1;text-align:center;border:none;font-size:13px;cursor:pointer;padding:8px;font-weight:600">自定义模式</button>
+            </div>
+          </div>
+          <!-- Simple -->
+          <div id="panelSimple">
+            <div class="form-group"><label>描述你想要的音乐</label><textarea id="sDesc" rows="3" placeholder="比如：一首温暖的钢琴曲，像冬日午后的阳光洒在地板上..." maxlength="300"></textarea></div>
+            <div class="tags" id="quickTags">
+              <span class="tag sel" data-s="Pop music, upbeat, catchy, vocal">🎵 流行</span>
+              <span class="tag" data-s="Lo-fi hip hop, chill, relaxing, beats">☕ Lo-fi</span>
+              <span class="tag" data-s="Electronic dance, energetic, synth, festival">⚡ 电子</span>
+              <span class="tag" data-s="Jazz, smooth, saxophone, piano, lounge">🎷 爵士</span>
+              <span class="tag" data-s="Classical piano, emotional, cinematic, strings">🎹 古典</span>
+              <span class="tag" data-s="Rock, guitar, drums, powerful">🎸 摇滚</span>
+              <span class="tag" data-s="Chinese traditional, guzheng, erhu, poetic">🏮 国风</span>
+              <span class="tag" data-s="R&B, soul, smooth, romantic, sensual">💜 R&B</span>
+            </div>
+          </div>
+          <!-- Custom -->
+          <div id="panelCustom" style="display:none">
+            <div class="form-group"><label>歌词</label><textarea id="cLyrics" rows="5" placeholder="每行一句歌词...&#10;城市的灯火渐渐暗去&#10;我一个人走在风里"></textarea></div>
+            <div class="form-group"><label>风格</label><input id="cStyle" placeholder="比如：R&B, 浪漫, 钢琴, 慢节奏"></div>
+            <div class="form-group"><label>标题 <span class="tt">可选</span></label><input id="cTitle" placeholder="歌曲标题"></div>
+            <div class="form-row">
+              <div class="form-group"><label>时长(秒)</label><select id="cDur"><option value="30">30</option><option value="60">60</option><option value="90">90</option><option value="120" selected>120</option></select></div>
+              <div class="form-group"><label>格式</label><select id="cFmt"><option value="mp3" selected>MP3</option><option value="flac">FLAC</option></select></div>
+            </div>
+          </div>
+          <!-- Adv -->
+          <div class="adv-toggle" onclick="let p=this.nextElementSibling;p.classList.toggle('on');this.querySelector('.arr').textContent=p.classList.contains('on')?'▼':'▶'"><span class="arr">▶</span> 高级设置</div>
+          <div class="adv-panel">
+            <div class="form-row">
+              <div class="form-group"><label>BPM</label><input id="aBpm" type="number" placeholder="自动"></div>
+              <div class="form-group"><label>调性</label><input id="aKey" placeholder="如：C major"></div>
+              <div class="form-group"><label>拍号</label><input id="aTime" placeholder="如：4/4"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>推理步数</label><input id="aSteps" type="number" value="32"></div>
+              <div class="form-group"><label>引导强度</label><input id="aGuidance" type="number" value="3.0" step="0.1"></div>
+              <div class="form-group"><label>种子<span class="tt">留空=随机</span></label><input id="aSeed" type="number" placeholder="随机"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>LM 温度</label><input id="aLmTemp" type="number" value="0.8" step="0.05"></div>
+              <div class="form-group"><label>Top-K</label><input id="aLmTopK" type="number" value="50"></div>
+              <div class="form-group"><label>Top-P</label><input id="aLmTopP" type="number" value="0.9" step="0.05"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>推理方法</label><select id="aMethod"><option value="ode">ODE</option><option value="sde">SDE</option></select></div>
+              <div class="form-group"><label>Shift</label><input id="aShift" type="number" value="3"></div>
+              <div class="form-group"><label>模型</label><input id="aModel" placeholder="默认"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>参考音频 URL</label><input id="aRefUrl" placeholder="可选"></div>
+              <div class="form-group"><label>编辑指令</label><input id="aInstr" placeholder="可选"></div>
+            </div>
+            <div class="form-group"><label>人声语言</label><select id="aLang"><option value="">自动</option><option value="zh">中文</option><option value="en">英文</option><option value="ja">日文</option></select></div>
+          </div>
+          <button class="btn" id="genBtn" onclick="doGen()">✨ 生成音乐</button>
+          <div class="res" id="genRes">
+            <div class="rt" id="grTitle">正在创作...</div>
+            <div class="rs" id="grStatus">提交请求</div>
+            <div class="rb"><div class="rf" id="grBar"></div></div>
+            <div class="re" id="grError"></div>
+          </div>
+        </div>
+
+        <!-- Right column: tips + recent + player -->
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <div class="card">
+            <div class="sec-title"><span class="ico">🎧</span> 正在播放</div>
+            <div style="font-size:15px;font-weight:600" id="npTitle">-</div>
+            <div style="font-size:12px;color:var(--m);margin-top:4px" id="npStyle">还没有播放任何歌曲</div>
+            <div style="margin-top:12px;height:6px;background:var(--b);border-radius:3px;cursor:pointer" onclick="sk2(event)"><div style="height:100%;background:var(--g);border-radius:3px;width:0;transition:width .2s" id="npFill"></div></div>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--m)">
+              <span id="npTime">0:00 / 0:00</span>
+              <button onclick="tp2()" style="width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;font-size:16px;background:var(--b);color:var(--t);margin-left:auto;display:flex;align-items:center;justify-content:center" id="npPlay">▶</button>
+            </div>
+          </div>
+
+          <div class="card" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+            <div class="sec-title"><span class="ico">🕐</span> 最近创作</div>
+            <div class="recent-list" id="recentList" style="flex:1;overflow-y:auto">
+              <div class="recent-item" style="color:var(--m);justify-content:center">还没有创作记录</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIBRARY -->
+    <div class="pg" id="pg-lib">
+      <div class="grid3" id="libGrid"></div>
+      <div class="emp" id="libEmpty"><div class="em">📀</div>还没有创作过音乐<br>去「AI 创作」页生成你的第一首歌</div>
+    </div>
+  </div>
+  <div class="pb" id="playerBar">
+    <div class="pb-art">🎵</div>
+    <div class="pi"><div class="pt" id="pbT">-</div><div class="ps" id="pbS">-</div></div>
+    <div class="pp" onclick="sk(event)"><div class="pf" id="pbF"></div></div>
+    <div class="ptm" id="pbM">0:00/0:00</div>
+    <button onclick="tp()" id="pbB">▶</button>
+  </div>
+</main>
+<audio id="a" style="display:none"></audio>
+
+<script>
+const A=document.getElementById('a');
+let T='',P=!1,CT=null,MD='simple',GS='Pop music, upbeat, catchy, vocal',PT=null;
+let songCache=[], statCount=0, statToday=0;
+
+async function auth(){
+  try{let r=await fetch('/api/auth/auto');let d=await r.json();T=d.token||''}
+  catch(e){T=localStorage.getItem('acestep_token')||''}
+  if(!T)try{let r=await fetch('/api/auth/auto');let d=await r.json();T=d.token||'';localStorage.setItem('acestep_token',T)}catch(e){}
+}
+function H(){return{'Content-Type':'application/json','Authorization':`Bearer ${T}`}}
+
+async function hc(){
+  try{let r=await fetch('/api/generate/health');let d=await r.json();
+    document.getElementById('hDot').style.background=d.healthy?'var(--gn)':'#ef4444';
+    document.getElementById('hTxt').textContent=d.healthy?'已连接':'未连接'}
+  catch(e){document.getElementById('hDot').style.background='#ef4444';document.getElementById('hTxt').textContent='断连'}
+}
+hc();setInterval(hc,20000);
+
+// Nav
+document.querySelectorAll('aside .nv').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('aside .nv').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');let p=b.dataset.p;
+  document.querySelectorAll('.pg').forEach(x=>x.classList.remove('on'));
+  document.getElementById('pg-'+p).classList.add('on');
+  document.getElementById('pgTitle').textContent=p==='gen'?'AI 创作':'我的曲库';
+  if(p==='lib')loadLib();else loadSongs();
+});
+
+// Tags
+document.getElementById('quickTags').onclick=e=>{
+  let t=e.target.closest('.tag');if(!t)return;
+  document.querySelectorAll('#quickTags .tag').forEach(x=>x.classList.remove('sel'));
+  t.classList.add('sel');GS=t.dataset.s;
+};
+
+function swMode(m){MD=m;
+  document.getElementById('tbSimple').classList.toggle('sel',m==='simple');
+  document.getElementById('tbCustom').classList.toggle('sel',m==='custom');
+  document.getElementById('panelSimple').style.display=m==='simple'?'block':'none';
+  document.getElementById('panelCustom').style.display=m==='custom'?'block':'none';
+}
+
+function getNum(id,def){let v=document.getElementById(id).value;return v?parseFloat(v):def}
+function getInt(id,def){let v=document.getElementById(id).value;return v?parseInt(v):def}
+
+// Load songs for stats & recent
+async function loadSongs(){
+  try{let r=await fetch('/api/songs',{headers:H()});let d=await r.json();let s=d.songs||d||[];
+    songCache=s;statCount=s.length;
+    let today=new Date().toDateString();statToday=s.filter(x=>x.created_at&&new Date(x.created_at).toDateString()===today).length;
+    document.getElementById('statCount').textContent=statCount;
+    document.getElementById('statToday').textContent=statToday;
+    renderRecent();
+  }catch(e){}
+}
+
+function renderRecent(){
+  let el=document.getElementById('recentList');
+  if(!songCache.length){el.innerHTML='<div class="recent-item" style="color:var(--m);justify-content:center">还没有创作记录</div>';return}
+  el.innerHTML=songCache.slice(0,15).map((x,i)=>{
+    let t=x.title||'未命名',s=x.style||'AI生成';
+    return `<div class="recent-item" onclick="playTrack({title:'${t.replace(/'/g,"\\'")}',style:'${s.replace(/'/g,"\\'")}',url:'${x.audio_url}')}">
+      <div class="ri-ico">🎵</div><div class="ri-info"><div class="ri-title">${t}</div><div class="ri-style">${s}</div></div>
+      <span class="ri-time">${x.created_at?new Date(x.created_at).toLocaleDateString():''}</span>
+      <button class="ri-play" onclick="event.stopPropagation();playTrack({title:'${t.replace(/'/g,"\\'")}',style:'${s.replace(/'/g,"\\'")}',url:'${x.audio_url}'})">▶</button>
+    </div>`;
+  }).join('');
+}
+
+async function doGen(){
+  let btn=document.getElementById('genBtn');if(btn.disabled)return;
+  btn.disabled=!0;btn.textContent='🎼 生成中...';
+  let res=document.getElementById('genRes');res.classList.add('on');
+  document.getElementById('grError').textContent='';document.getElementById('grTitle').textContent='AI 正在创作...';
+  document.getElementById('grStatus').textContent='提交请求';document.getElementById('grBar').style.width='3%';
+  let body={customMode:MD==='custom',instrumental:!1,duration:120,audioFormat:'mp3',batchSize:1,randomSeed:!0};
+  if(MD==='simple'){let t=document.getElementById('sDesc').value.trim();body.songDescription=(t||GS)+', instrumental';body.instrumental=!0}
+  else{body.lyrics=document.getElementById('cLyrics').value.trim();body.style=document.getElementById('cStyle').value.trim();body.title=document.getElementById('cTitle').value.trim();body.duration=parseInt(document.getElementById('cDur').value);body.audioFormat=document.getElementById('cFmt').value;if(!body.lyrics&&!body.style){btn.disabled=!1;btn.textContent='✨ 生成音乐';document.getElementById('grError').textContent='请填写歌词或风格';return}}
+  let bpm=getInt('aBpm',0),key=document.getElementById('aKey').value,ts=document.getElementById('aTime').value;
+  if(bpm>0)body.bpm=bpm;if(key)body.keyScale=key;if(ts)body.timeSignature=ts;
+  body.inferenceSteps=getInt('aSteps',32);body.guidanceScale=getNum('aGuidance',3.0);
+  let seed=getInt('aSeed',null);if(seed!==null){body.randomSeed=!1;body.seed=seed}
+  body.lmTemperature=getNum('aLmTemp',0.8);body.lmTopK=getInt('aLmTopK',50);body.lmTopP=getNum('aLmTopP',0.9);
+  body.inferMethod=document.getElementById('aMethod').value;body.shift=getNum('aShift',3);
+  let model=document.getElementById('aModel').value;if(model)body.ditModel=model;
+  let ref=document.getElementById('aRefUrl').value;if(ref)body.referenceAudioUrl=ref;
+  let instr=document.getElementById('aInstr').value;if(instr)body.instruction=instr;
+  let lang=document.getElementById('aLang').value;if(lang)body.vocalLanguage=lang;
+  try{let r=await fetch('/api/generate',{method:'POST',headers:H(),body:JSON.stringify(body)});if(!r.ok)throw new Error('请求失败 '+r.status);let d=await r.json();document.getElementById('grStatus').textContent='排队处理中...';document.getElementById('grBar').style.width='15%';pollJob(d.jobId)}
+  catch(e){document.getElementById('grError').textContent='❌ '+e.message;btn.disabled=!1;btn.textContent='✨ 重试'}
+}
+
+function pollJob(jid){
+  let n=0;if(PT)clearInterval(PT);
+  PT=setInterval(async()=>{n++;
+    try{let r=await fetch('/api/generate/status/'+jid,{headers:H()});if(!r.ok)return;let d=await r.json();
+      document.getElementById('grBar').style.width=Math.min(95,15+n*2)+'%';
+      if(d.status==='succeeded'&&d.result?.audioUrls?.length){clearInterval(PT);document.getElementById('grBar').style.width='100%';document.getElementById('grTitle').textContent='✅ 创作完成！';document.getElementById('grStatus').textContent='';document.getElementById('genBtn').disabled=!1;document.getElementById('genBtn').textContent='✨ 再创作一首';let title=document.getElementById('cTitle').value||'新创作';playTrack({title,style:GS,url:d.result.audioUrls[0]});loadSongs()}
+      else if(d.status==='failed'||n>80){clearInterval(PT);document.getElementById('grError').textContent='❌ '+(d.error||'生成失败');document.getElementById('genBtn').disabled=!1;document.getElementById('genBtn').textContent='✨ 重试'}
+      else if(d.stage)document.getElementById('grStatus').textContent=d.stage}
+    catch(e){if(n>80){clearInterval(PT);document.getElementById('grError').textContent='❌ 轮询超时';document.getElementById('genBtn').disabled=!1;document.getElementById('genBtn').textContent='✨ 重试'}}
+  },3000);
+}
+
+function playTrack(t){CT=t;A.src=t.url;A.play().catch(()=>{});P=!0;
+  document.getElementById('playerBar').classList.add('on');
+  document.getElementById('pbT').textContent=t.title;document.getElementById('pbS').textContent=t.style;document.getElementById('pbB').textContent='⏸';
+  document.getElementById('npTitle').textContent=t.title;document.getElementById('npStyle').textContent=t.style;document.getElementById('npPlay').textContent='⏸';
+}
+A.ontimeupdate=()=>{if(!A.duration)return;let pct=(A.currentTime/A.duration*100)+'%';let tm=f(A.currentTime)+' / '+f(A.duration);
+  document.getElementById('pbF').style.width=pct;document.getElementById('pbM').textContent=tm;
+  document.getElementById('npFill').style.width=pct;document.getElementById('npTime').textContent=tm;}
+A.onended=()=>{P=!1;uBtns()};A.onerror=()=>{P=!1;uBtns()};
+function f(s){let m=Math.floor(s/60);return m+':'+Math.floor(s%60).toString().padStart(2,'0')}
+function uBtns(){document.getElementById('pbB').textContent=P?'⏸':'▶';document.getElementById('npPlay').textContent=P?'⏸':'▶'}
+function tp(){if(P){A.pause();P=!1}else if(CT){A.play().catch(()=>{});P=!0}uBtns()}
+function tp2(){if(P){A.pause();P=!1}else if(CT){A.play().catch(()=>{});P=!0}uBtns()}
+function sk(e){if(!A.duration)return;A.currentTime=((e.clientX-e.target.getBoundingClientRect().left)/e.target.getBoundingClientRect().width)*A.duration}
+function sk2(e){if(!A.duration)return;let r=e.target.getBoundingClientRect();A.currentTime=((e.clientX-r.left)/r.width)*A.duration}
+
+async function loadLib(){
+  try{let r=await fetch('/api/songs',{headers:H()});let d=await r.json();let s=d.songs||d||[];
+    document.getElementById('libEmpty').style.display=s.length?'none':'block';
+    document.getElementById('libGrid').innerHTML=s.map(x=>`<div class="lc" onclick="playTrack({title:'${(x.title||'歌曲').replace(/'/g,"\\'")}',style:'${(x.style||'').replace(/'/g,"\\'")}',url:'${x.audio_url}')}"><div class="ltt">${x.title||'未命名'}</div><div class="lst">${x.style||'AI生成'}</div><div class="lf"><span class="ld">${x.created_at?new Date(x.created_at).toLocaleDateString():''}</span><button class="lp" onclick="event.stopPropagation();playTrack({title:'${(x.title||'歌曲').replace(/'/g,"\\'")}',style:'${(x.style||'').replace(/'/g,"\\'")}',url:'${x.audio_url}')">▶</button></div></div>`).join('');
+  }catch(e){}
+}
+
+(async()=>{await auth();hc();loadSongs()})();
+</script>
+</body>
+</html>

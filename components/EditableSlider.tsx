@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useI18n } from '../context/I18nContext';
 
 interface EditableSliderProps {
   label: string;
@@ -23,8 +24,10 @@ export const EditableSlider: React.FC<EditableSliderProps> = ({
   formatDisplay,
   helpText,
   title = '',
-  autoLabel = 'Auto',
+  autoLabel,
 }) => {
+  const { t } = useI18n();
+  const effectiveAutoLabel = autoLabel ?? t('auto');
   const [inputValue, setInputValue] = useState(value.toString());
   const [isEditing, setIsEditing] = useState(false);
 
@@ -59,7 +62,7 @@ export const EditableSlider: React.FC<EditableSliderProps> = ({
     }
   };
 
-  const displayValue = formatDisplay ? formatDisplay(value) : (value === min && autoLabel ? autoLabel : value.toString());
+  const displayValue = formatDisplay ? formatDisplay(value) : (value === min && effectiveAutoLabel ? effectiveAutoLabel : value.toString());
 
   return (
     <div className="space-y-2">

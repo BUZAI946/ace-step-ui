@@ -1,5 +1,5 @@
 import React from 'react';
-import { Library, Disc, Search, LogIn, LogOut, Sun, Moon, GraduationCap, Newspaper } from 'lucide-react';
+import { Home, Library, Disc, Search, LogIn, LogOut, Sun, Moon, GraduationCap, Newspaper } from 'lucide-react';
 import { View } from '../types';
 import { useI18n } from '../context/I18nContext';
 
@@ -83,6 +83,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       <nav className="flex-1 flex flex-col gap-2 w-full px-3">
+        <NavItem
+          icon={<Home size={20} />}
+          label={t('dashboard')}
+          active={currentView === 'dashboard'}
+          onClick={() => onNavigate('dashboard')}
+          isExpanded={isOpen}
+        />
         <NavItem
           icon={<Disc size={20} />}
           label={t('create')}

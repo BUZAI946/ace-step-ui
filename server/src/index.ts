@@ -414,6 +414,18 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
   res.status(500).json({ error: 'Internal server error' });
 });
 
+// Crash protection: never let the server die
+process.on('uncaughtException', (err) => {
+  console.error('[FATAL] Uncaught exception:', err);
+  // Keep running - do NOT exit
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('[FATAL] Unhandled rejection:', reason);
+  // Keep running - do NOT exit
+});
+process.on('SIGTERM', () => console.log('SIGTERM received, ignoring (use stop_bg.bat)'));
+process.on('SIGINT', () => console.log('SIGINT received, ignoring (use stop_bg.bat)'));
+
 // Schedule cleanup job to run daily at 3 AM
 cron.schedule('0 3 * * *', async () => {
   console.log('Running scheduled cleanup job...');
