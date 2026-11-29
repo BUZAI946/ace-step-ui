@@ -31,7 +31,7 @@
 
 如需商业使用这些内容，请先联系作者取得书面许可：
 
-- [提 Issue](https://github.com/BUZAI946/AI-/issues/new)
+- [提 Issue](https://github.com/BUZAI946/ace-step-ui/issues/new)
 - QQ：3214270981
 
 ## 关于上游项目

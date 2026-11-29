@@ -60,7 +60,7 @@ cd ACE-Step-1.5
 
 ### 第 2 步：获取本项目并安装依赖
 ```bash
-git clone https://github.com/BUZAI946/AI-.git ace-step-ui
+git clone https://github.com/BUZAI946/ace-step-ui.git ace-step-ui
 cd ace-step-ui
 npm install
 cd server && npm install && cd ..
@@ -147,11 +147,11 @@ copy server\.env.example server\.env
 
 | 渠道 | 适用场景 | 响应时间 |
 | :---: | :--- | :---: |
-| **[Issue](https://github.com/BUZAI946/AI-/issues/new)** | 错别字 · 内容错误 · 改进建议（**最推荐**） | 1-3 天 |
-| **[Pull Request](https://github.com/BUZAI946/AI-/pulls)** | 直接贡献内容或代码 | 2-5 天 |
+| **[Issue](https://github.com/BUZAI946/ace-step-ui/issues/new)** | 错别字 · 内容错误 · 改进建议（**最推荐**） | 1-3 天 |
+| **[Pull Request](https://github.com/BUZAI946/ace-step-ui/pulls)** | 直接贡献内容或代码 | 2-5 天 |
 | **QQ：3214270981** | 私密沟通 · 紧急勘误 · 合作邀请 | 1-3 天 |
 
-> ⚠️ 加 QQ 前请务必在验证消息里注明「`AI- + 反馈/纠错`」——不写明来意可能被忽略；广告 / 无关申请一律忽略。
+> ⚠️ 加 QQ 前请务必在验证消息里注明「`ace-step-ui + 反馈/纠错`」——不写明来意可能被忽略；广告 / 无关申请一律忽略。
 >
 > 💡 涉及具体页码 / 代码行号 / 复现步骤时，**优先用 Issue**，这样也能帮到后来遇到同样问题的人。
 >
