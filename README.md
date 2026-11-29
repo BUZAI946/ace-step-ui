@@ -1,5 +1,10 @@
 # ACE-Step UI 🎵
 
+<p align="center">
+  <img src="banner.png" alt="ACE-Step UI · 本地 AI 音乐生成器" width="100%">
+</p>
+
+
 基于 **ACE-Step 1.5** 的本地 AI 音乐生成器网页界面（React + Node）。输入歌词与风格描述，在你自己的电脑上生成完整歌曲，全程离线、免费、无限制。
 
 ## ✨ 功能特性
