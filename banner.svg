@@ -53,8 +53,10 @@
 <rect x="60" y="196" width="80" height="4" fill="#FF9E5E"/>
 <text x="60" y="252" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif" font-size="22" fill="#C3BCE0">在自己电脑上生成完整歌曲，全程离线</text>
 <text x="60" y="288" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif" font-size="16" fill="#8A83A8">输入歌词与风格描述 → 本地引擎渲染 → 直接导出成品音频</text>
-<text x="60" y="340" font-family="Consolas,'Cascadia Mono',monospace" font-size="13" fill="#5C5678">GH  github.com/BUZAI946/ace-step-ui</text>
-<text x="60" y="362" font-family="Consolas,'Cascadia Mono',monospace" font-size="13" fill="#5C5678">GC  gitcode.com/SUXI946/ace-step-ui</text>
+<text x="60" y="340" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif" font-size="13" fill="#8F87B5">国内镜像</text>
+<text x="122" y="340" font-family="Consolas,'Cascadia Mono',monospace" font-size="13" fill="#5C5678">gitcode.com/SUXI946/ace-step-ui</text>
+<text x="60" y="362" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif" font-size="13" fill="#8F87B5">国际镜像</text>
+<text x="122" y="362" font-family="Consolas,'Cascadia Mono',monospace" font-size="13" fill="#5C5678">github.com/BUZAI946/ace-step-ui</text>
 <text x="700" y="80" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif" font-size="13" letter-spacing="1.6" fill="#8A83A8">按显存自动适配 · 从 6GB 到 24GB 都能跑</text>
 <rect x="700" y="104" width="252" height="42" rx="6" fill="#16132A" stroke="rgba(255,255,255,0.16)"/>
 <circle cx="718" cy="125" r="3.5" fill="#FF9E5E"/>
